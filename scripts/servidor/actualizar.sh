@@ -122,7 +122,10 @@ main() {
   # Si algo falla antes de que nginx cambie, la versión anterior sigue
   # atendiendo: se regresa el código para que la siguiente revisión lo
   # vuelva a intentar en vez de quedarse a medias.
-  if ! preparar "${cambios}" "${frontend_nuevo}" || ! bash scripts/dev/servicios.sh relevo; then
+  # 9>&-: la API y el worker nuevos no deben heredar el candado; si lo
+  # heredan, lo retienen mientras vivan y ninguna actualización vuelve a
+  # correr (pasó el 03/12/2026 al correr este script a mano).
+  if ! preparar "${cambios}" "${frontend_nuevo}" || ! bash scripts/dev/servicios.sh relevo 9>&-; then
     marca "ERROR: la versión ${nuevo:0:7} no quedó lista; sigue atendiendo ${viejo:0:7} (nginx no cambió)."
     git reset -q --hard "${viejo}"
     if grep -q '^backend/uv.lock$' <<<"${cambios}"; then
