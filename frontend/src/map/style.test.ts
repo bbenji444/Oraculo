@@ -86,6 +86,28 @@ describe('buildMapStyle', () => {
     expect(INTERACTIVE_LAYERS.every((id) => ids.includes(id))).toBe(true);
   });
 
+  it('países, estados y municipios van en el dorado tenue del localizador (02/12/2026)', () => {
+    const paintOf = (id: string) =>
+      (style.layers.find((l) => l.id === id) as { paint?: Record<string, unknown> } | undefined)
+        ?.paint ?? {};
+    const gold = '#e3c779';
+    for (const level of ['countries', 'states', 'municipalities']) {
+      expect(paintOf(`${level}-fill`)['fill-color']).toBe(gold);
+      expect(paintOf(`${level}-line`)['line-color']).toBe(gold);
+    }
+    // Las localidades siguen en ámbar, como en el localizador.
+    expect(paintOf('localities-point')['circle-color']).toBe('#fbbf24');
+    // Tenue: al elegir un estado, su relleno no pasa del 6 %.
+    expect(paintOf('states-fill')['fill-opacity']).toEqual([
+      'case',
+      ['boolean', ['feature-state', 'selected'], false],
+      0.06,
+      ['boolean', ['feature-state', 'hover'], false],
+      0.035,
+      0,
+    ]);
+  });
+
   it('la textura de la NASA tapa el mapa base y se desvanece al acercarse', () => {
     const ids = style.layers.map((l) => l.id);
     const night = style.layers.find((l) => l.id === EARTH_LAYER.night);

@@ -53,14 +53,33 @@ export const GLOBE_FRAME_MAX_ZOOM = 3;
 export const GLOBE_EXPAND_ZOOM = 0.18;
 // Duración del corrimiento, en milisegundos: lo que tarda el panel en irse.
 export const GLOBE_FRAME_MS = 900;
-// Diseño «Centro de mando»: el globo se ajusta al espacio libre entre el
-// encabezado y la consola. Ocupa todo el lado corto: su orilla y el halo pasan
-// detrás del vidrio de la consola (antes 0.9; Benji lo pidió más grande el
-// 27/10/2026) y su zoom se queda entre estos topes, para que no se
-// vuelva una canica ni se salga de la pantalla.
-export const GLOBE_FIT_SHARE = 1;
-export const GLOBE_FIT_MIN_ZOOM = 1.1;
-export const GLOBE_FIT_MAX_ZOOM = 2.4;
+// Diseño «Centro de mando»: el tamaño del globo en la vista general sale del
+// espacio libre entre el encabezado y la consola (`overviewZoom`). Hasta el
+// 02/12/2026 cabía entero en el lado corto (zoom de 1.1 a 2.4); Benji pidió
+// «al igual que el localizador, un zoom mucho mayor al abrir el monitor».
+// Mide lo mismo que el globo del localizador (su map/globeView.ts): 2.6 veces
+// el alto libre, así que se sale por arriba y por abajo.
+export const GLOBE_FILL_SHARE = 2.6;
+// En pantalla ancha, el lado que se mide no pasa de vez y media el ancho
+// libre (igual que en el localizador).
+export const GLOBE_WIDTH_ALLOWANCE = 1.5;
+// De pie (el celular), el globo mide 1.2 veces el ancho libre: más cerca que
+// antes (1 vez), pero se siguen viendo su curva de arriba y casi toda la de
+// los lados, así que se ve redondo. Con la regla de pantalla ancha mediría
+// casi cuatro anchos y sería un muro de Tierra sin orillas.
+export const GLOBE_PORTRAIT_WIDTH_SHARE = 1.2;
+// Entre estas proporciones (ancho entre alto libres) se pasa poco a poco de
+// la regla del celular de pie a la de pantalla ancha, para que el globo no
+// brinque de tamaño al estirar la ventana.
+export const GLOBE_PORTRAIT_ASPECT = 1;
+export const GLOBE_LANDSCAPE_ASPECT = 1.5;
+// Topes del zoom de la vista general. El de arriba (3.4) queda debajo de
+// LABELS_MIN_ZOOM (3.5, map/style.ts), para que los nombres del mapa base no
+// ensucien el globo, y lejos de MAX_SPIN_ZOOM (4, map/spin.ts): ahí el giro va
+// al 60 % de grados por segundo, pero con el globo más grande la superficie
+// cruza la pantalla un poco más rápido que antes, así que no se ve frenado.
+export const OVERVIEW_MIN_ZOOM = 1.1;
+export const OVERVIEW_MAX_ZOOM = 3.4;
 // Zoom al volar a una nota, según qué tan preciso es su lugar: siempre el
 // mismo para la misma precisión (antes era "el mayor entre el actual y este" y,
 // ya de cerca, elegir otra nota no acercaba nada). Benji pidió el 26/10/2026
@@ -471,23 +490,75 @@ export function frameZoom(
 }
 
 /**
- * Zoom para que el globo entero quepa en el espacio libre (diseño «Centro de
- * mando»): el radio cambia al doble por cada punto de zoom, así que basta
- * comparar el radio de ahora con el que cabría.
+ * Diámetro del globo en la vista general del Centro de mando, en píxeles.
  *
- * De cerca (una ciudad) no cambia nada: ahí no se ve el globo entero.
+ * En pantalla ancha, `GLOBE_FILL_SHARE` veces el alto libre (o vez y media el
+ * ancho, si es más angosto), como el localizador. De pie, `GLOBE_PORTRAIT_
+ * WIDTH_SHARE` veces el ancho, para que en el celular se vea redondo. Entre
+ * una proporción y otra, los dos tamaños se mezclan parejo.
  *
- * @param zoom Zoom actual.
- * @param radiusPx Radio del globo en pantalla con ese zoom.
  * @param free Ancho y alto libres (sin encabezado, consola ni paneles).
- * @example fitZoom(1.8, 239, { width: 1280, height: 496 }) // ≈ 1.70
+ * @returns El diámetro; 0 si no hay espacio.
+ * @example overviewDiameter({ width: 1280, height: 500 }) // 1300
+ * @example overviewDiameter({ width: 375, height: 712 }) // 450
  */
-export function fitZoom(zoom: number, radiusPx: number, free: ScreenSize): number {
-  if (zoom >= GLOBE_FRAME_MAX_ZOOM || radiusPx <= 0) return zoom;
-  const target = (Math.min(free.width, free.height) / 2) * GLOBE_FIT_SHARE;
-  if (target <= 0) return zoom;
-  const fitted = zoom + Math.log2(target / radiusPx);
-  return Math.min(GLOBE_FIT_MAX_ZOOM, Math.max(GLOBE_FIT_MIN_ZOOM, fitted));
+export function overviewDiameter(free: ScreenSize): number {
+  if (free.width <= 0 || free.height <= 0) return 0;
+  const aspect = free.width / free.height;
+  const t = Math.min(
+    1,
+    Math.max(
+      0,
+      (aspect - GLOBE_PORTRAIT_ASPECT) / (GLOBE_LANDSCAPE_ASPECT - GLOBE_PORTRAIT_ASPECT),
+    ),
+  );
+  // El tamaño de pie y el de pantalla ancha, y en medio una mezcla pareja.
+  const portrait = free.width * GLOBE_PORTRAIT_WIDTH_SHARE;
+  const landscape = Math.min(free.height, free.width * GLOBE_WIDTH_ALLOWANCE) * GLOBE_FILL_SHARE;
+  return portrait + (landscape - portrait) * t;
+}
+
+/**
+ * Zoom de la vista general del Centro de mando: el globo mide
+ * `overviewDiameter` del espacio libre.
+ *
+ * Se calcula con el tamaño de la pantalla y no con el zoom de ahora, así
+ * sirve igual para la entrada desde el espacio, para reencuadrar al abrir el
+ * expediente y para volver de una ciudad a la vista general. MapLibre agranda
+ * el globo por 1 / cos(lat) lejos del ecuador; por eso se pide la latitud.
+ *
+ * @param free Ancho y alto libres (sin encabezado, consola ni paneles).
+ * @param lat Latitud del centro de la cámara.
+ * @returns Zoom entre `OVERVIEW_MIN_ZOOM` y `OVERVIEW_MAX_ZOOM`.
+ * @example overviewZoom({ width: 1280, height: 500 }, 20) // ≈ 2.9
+ */
+export function overviewZoom(free: ScreenSize, lat: number): number {
+  const radius = overviewDiameter(free) / 2;
+  const zoom = Math.log2((radius * 2 * Math.PI * Math.cos(lat * DEGREES)) / TILE_SIZE);
+  if (!Number.isFinite(zoom)) return OVERVIEW_MIN_ZOOM;
+  return Math.min(OVERVIEW_MAX_ZOOM, Math.max(OVERVIEW_MIN_ZOOM, zoom));
+}
+
+// Desde este zoom ya se ve un país de cerca (el mismo MAX_SPIN_ZOOM de
+// map/spin.ts): si la persona llegó aquí con la rueda, abrir el expediente o
+// cambiar la consola no la regresa a la vista general.
+export const OVERVIEW_CLOSE_ZOOM = 4;
+
+/**
+ * Zoom al reencuadrar la vista general cuando cambia el espacio libre.
+ *
+ * Antes lo cuidaba `fitZoom` con su tope de 3; con el globo del tamaño del
+ * localizador la vista general ya llega a 3.4, así que el tope sube a
+ * `OVERVIEW_CLOSE_ZOOM`.
+ *
+ * @param current Zoom de la cámara ahora.
+ * @param target Zoom de la vista general en el espacio nuevo (`overviewZoom`).
+ * @returns `target`, salvo que la persona esté de cerca: entonces `current`.
+ * @example overviewRefitZoom(3.1, 3.3) // 3.3
+ * @example overviewRefitZoom(9, 3.3) // 9
+ */
+export function overviewRefitZoom(current: number, target: number): number {
+  return current >= OVERVIEW_CLOSE_ZOOM ? current : target;
 }
 
 // Vista general del Centro de mando: de la consola de abajo solo se reserva

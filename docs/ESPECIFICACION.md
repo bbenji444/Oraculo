@@ -718,8 +718,8 @@ Errores con formato uniforme: `{ "error": { "code": "...", "message": "...", "de
 
 **Apariencia (ADR-0017)**
 - El globo ocupa la pantalla, sobre un fondo de universo (Vía Láctea y estrellas que titilan) que gira con la cámara.
-- Tierra con textura satelital de la NASA. Por defecto de noche, con las ciudades iluminadas; un botón cambia a la de día. Al acercarse se funde con el mapa de calles y los límites de INEGI.
-- Diseño «Centro de mando» (ADR-0037, el principal desde el 27/10/2026): la búsqueda va en una consola de vidrio abajo al centro y los resultados en un expediente a la derecha. El globo flota completo entre el encabezado y la consola, y se corre a la izquierda cuando el expediente está abierto. El diseño anterior, con los paneles a la izquierda (búsqueda, lista y descargas), sigue con `?clasico` en la URL.
+- Tierra con textura satelital de la NASA. Por defecto de día, como el localizador (Benji, 02/12/2026); un botón cambia a la de noche, con las ciudades iluminadas, y se recuerda en el navegador. Al acercarse se funde con el mapa de calles y los límites de INEGI.
+- Diseño «Centro de mando» (ADR-0037, el principal desde el 27/10/2026): la búsqueda va en una consola de vidrio abajo al centro y los resultados en un expediente a la derecha. El globo flota entre el encabezado y la consola, y se corre a la izquierda cuando el expediente está abierto. El diseño anterior, con los paneles a la izquierda (búsqueda, lista y descargas), sigue con `?clasico` en la URL.
 
 **Vista inicial**
 - La cámara entra desde lejos y llega a México con frenado suave (~3.5 s).
@@ -728,7 +728,7 @@ Errores con formato uniforme: `{ "error": { "code": "...", "message": "...", "de
 
 **Movimiento**
 - Los vuelos duran según la distancia y el cambio de zoom (1.2 a 4.5 s). Subir por las migas de pan es más rápido, y volar a una noticia también (75 % del tiempo, con más arco).
-- En el Centro de mando, la vista general llena el espacio libre y su orilla pasa por detrás de la consola. Al elegir una región o una noticia, la cámara no vuelve a alejarse sola.
+- En el Centro de mando, la vista general tiene el acercamiento del localizador (Benji, 02/12/2026): en pantalla ancha el globo mide 2.6 veces el alto libre y se sale por arriba y por abajo; en el celular de pie mide 1.2 veces el ancho, para que se siga viendo redondo. El zoom queda entre 1.1 y 3.4 (debajo de los nombres del mapa y lejos de donde el giro se detiene). Al elegir una región o una noticia, la cámara no vuelve a alejarse sola.
 - Elegir una noticia siempre la ubica: el vuelo termina la entrada si aún no acaba, y el encuadre de los paneles espera a que aterrice. Si la noticia no tiene lugar, su ficha sale sin vuelo.
 - Control de velocidad: lenta, normal, rápida o sin animación. Se recuerda en el navegador. Si el sistema pide menos movimiento, no hay animaciones.
 

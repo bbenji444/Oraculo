@@ -71,7 +71,8 @@ import {
   calloutWidth,
   columnInTheWay,
   flyPadding,
-  fitZoom,
+  overviewRefitZoom,
+  overviewZoom,
   frameZoom,
   overviewPadding,
   GLOBE_FRAME_MS,
@@ -141,14 +142,37 @@ interface Insets {
 }
 
 /**
- * Radio del globo en pantalla, en píxeles. Un punto a 90° del centro de la
- * cámara cae justo en el borde del globo; su distancia al centro es el radio.
+ * Zoom de la vista general del Centro de mando con estos márgenes de cámara:
+ * el globo del tamaño del localizador en lo que queda libre (map/framing.ts,
+ * `overviewZoom`).
+ *
+ * @param map El mapa (de él sale el tamaño de la pantalla).
+ * @param padding Márgenes de la cámara en la vista general.
+ * @param lat Latitud del centro de la cámara al llegar.
  */
-function globeRadiusPx(map: MapLibreMap): number {
-  const center = map.getCenter();
-  const middle = map.project(center);
-  const edge = map.project([center.lng + 90, 0]);
-  return Math.hypot(edge.x - middle.x, edge.y - middle.y);
+function overviewZoomOf(map: MapLibreMap, padding: Insets, lat: number): number {
+  const screen = screenOf(map);
+  return overviewZoom(
+    {
+      width: screen.width - padding.left - padding.right,
+      height: screen.height - padding.top - padding.bottom,
+    },
+    lat,
+  );
+}
+
+/**
+ * Zoom al volver a la vista general («Limpiar globo», «Nueva consulta» o el
+ * giro desde cerca): en el Centro de mando, el del tamaño del localizador
+ * (`overviewZoomOf`); en el diseño clásico, el fijo de siempre.
+ *
+ * @param map El mapa.
+ * @param mando Si se ve el Centro de mando.
+ * @param padding Márgenes de la cámara en la vista general.
+ * @param lat Latitud del centro de la cámara al llegar.
+ */
+function homeZoomOf(map: MapLibreMap, mando: boolean, padding: Insets, lat: number): number {
+  return mando ? overviewZoomOf(map, padding, lat) : INITIAL_ZOOM;
 }
 
 function sameInsets(a: Insets, b: Insets): boolean {
@@ -470,19 +494,24 @@ export function ExploreGlobe({
       if (landed && clearHeaderRef.current) fittedRef.current = true;
       setIntroFinished(true);
     };
-    // Zoom en el que debe terminar la entrada. En el Centro de mando es el que
-    // llena el espacio libre (fitZoom): antes la entrada terminaba en el zoom
-    // fijo y luego el globo se reacomodaba hacia arriba, y se veía un brinco
-    // (Benji, 28/10/2026). El radio crece al doble por punto de zoom, así que
-    // el resultado no depende del zoom de cada cuadro.
+    // Zoom en el que debe terminar la entrada. En el Centro de mando es el de
+    // la vista general (overviewZoom, del tamaño del localizador): antes la
+    // entrada terminaba en el zoom fijo y luego el globo se reacomodaba, y se
+    // veía un brinco (Benji, 28/10/2026). Sale del tamaño de la pantalla, no
+    // del zoom de cada cuadro.
     const introTargetZoom = () => {
       if (!clearHeaderRef.current) return INITIAL_ZOOM;
       const padding = map.getPadding();
-      const box = map.getContainer();
-      return fitZoom(map.getZoom(), globeRadiusPx(map), {
-        width: box.clientWidth - (padding.left ?? 0) - (padding.right ?? 0),
-        height: box.clientHeight - (padding.top ?? 0) - (padding.bottom ?? 0),
-      });
+      return overviewZoomOf(
+        map,
+        {
+          left: padding.left ?? 0,
+          right: padding.right ?? 0,
+          top: padding.top ?? 0,
+          bottom: padding.bottom ?? 0,
+        },
+        map.getCenter().lat,
+      );
     };
     const spinStep = () => {
       spinAnimatingRef.current = false;
@@ -569,8 +598,11 @@ export function ExploreGlobe({
         const from = map.getCenter();
         const fromZoom = map.getZoom();
         const distance = from.lng - INTRO_CENTER[0];
+        // La velocidad del giro donde termina la entrada: con el globo más
+        // cerca (02/12/2026) el giro va algo más lento en grados, y la entrada
+        // le entrega justo esa para que no se note un frenón al final.
         const spinPerSecond =
-          (spinDegrees(INITIAL_ZOOM) * spinFactor(motionRef.current) * MS_PER_SECOND) /
+          (spinDegrees(introTargetZoom()) * spinFactor(motionRef.current) * MS_PER_SECOND) /
           SPIN_STEP_MS;
         const endSlope = (spinPerSecond * INTRO_DURATION_MS) / MS_PER_SECOND / distance;
         const startMs = performance.now();
@@ -861,15 +893,12 @@ export function ExploreGlobe({
     const padding = cameraInsets(next);
     let zoom: number;
     if (clearHeader) {
-      // Centro de mando: en la vista general el globo entero llena el espacio
-      // libre; con una región o una nota elegida, el zoom no se toca (solo se
-      // recorre el centro a la parte libre).
-      const screen = screenOf(map);
+      // Centro de mando: en la vista general el globo toma el tamaño del
+      // localizador en el espacio libre; con una región o una nota elegida, el
+      // zoom no se toca (solo se recorre el centro a la parte libre). Si la
+      // persona se acercó con la rueda, tampoco (overviewRefitZoom).
       zoom = overviewRef.current
-        ? fitZoom(map.getZoom(), globeRadiusPx(map), {
-            width: screen.width - padding.left - padding.right,
-            height: screen.height - padding.top - padding.bottom,
-          })
+        ? overviewRefitZoom(map.getZoom(), overviewZoomOf(map, padding, map.getCenter().lat))
         : map.getZoom();
     } else {
       // Solo los paneles de los lados agrandan o achican el globo.
@@ -916,16 +945,18 @@ export function ExploreGlobe({
       // ser la vista general (se ajusta al espacio libre al llegar).
       overviewRef.current = true;
       fittedRef.current = false;
+      const lat = INITIAL_CENTER[1];
+      const zoom = homeZoomOf(map, clearHeaderRef.current, cameraInsets(insetsRef.current), lat);
       const duration = flyDurationMs(
         cameraOf(map),
-        { lng: map.getCenter().lng, lat: INITIAL_CENTER[1], zoom: INITIAL_ZOOM },
+        { lng: map.getCenter().lng, lat, zoom },
         'up',
         motionRef.current,
       );
       flyRef.current(duration, () => {
         map.easeTo({
-          center: [map.getCenter().lng, INITIAL_CENTER[1]],
-          zoom: INITIAL_ZOOM,
+          center: [map.getCenter().lng, lat],
+          zoom,
           pitch: 0,
           bearing: GLOBE_BEARING,
           duration,
@@ -954,17 +985,24 @@ export function ExploreGlobe({
     if (!map || !ready || homeRequest === 0) return;
     const atlantic = useExplorerStore.getState().homeTarget === 'atlantic';
     const center = atlantic ? ATLANTIC_CENTER : INITIAL_CENTER;
-    const target = { lng: center[0], lat: center[1], zoom: INITIAL_ZOOM };
-    const duration = flyDurationMs(cameraOf(map), target, 'up', motionRef.current);
     // De vuelta en la vista general: al aterrizar se ajusta al espacio libre.
+    // Se marca antes de medir el zoom: su margen de cámara es otro.
     overviewRef.current = true;
     fittedRef.current = false;
+    const zoom = homeZoomOf(
+      map,
+      clearHeaderRef.current,
+      cameraInsets(insetsRef.current),
+      center[1],
+    );
+    const target = { lng: center[0], lat: center[1], zoom };
+    const duration = flyDurationMs(cameraOf(map), target, 'up', motionRef.current);
     // Mientras vuela no gira: el giro haría su propio vuelo y cortaría este.
     if (atlantic) useExplorerStore.getState().setSpinning(false);
     flyRef.current(duration, () => {
       map.flyTo({
         center,
-        zoom: INITIAL_ZOOM,
+        zoom,
         padding: cameraInsets(insetsRef.current),
         pitch: 0,
         bearing: GLOBE_BEARING,

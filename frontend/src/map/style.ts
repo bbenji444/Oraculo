@@ -73,10 +73,17 @@ export const INTERACTIVE_LAYERS = [
   'countries-fill',
 ];
 
+// Países, estados y municipios en un dorado muy tenue, el mismo del
+// localizador (Benji, 02/12/2026: «homologa el color dorado clarito de los
+// estados y localidades»). Antes: gris, azul y violeta. Los rellenos (al
+// pasar el ratón y al elegir) y los contornos también van con la opacidad del
+// localizador, más baja que antes, para que resalten poquito sobre la Tierra.
+const REGION_GOLD = '#e3c779';
+
 const COLORS = {
-  country: '#94a3b8',
-  state: '#38bdf8',
-  municipality: '#a78bfa',
+  country: REGION_GOLD,
+  state: REGION_GOLD,
+  municipality: REGION_GOLD,
   locality: '#fbbf24',
   outline: '#0f172a',
 };
@@ -97,7 +104,7 @@ function regionLayers(): LayerSpecification[] {
       type: 'fill',
       source: 'countries',
       'source-layer': 'countries',
-      paint: { 'fill-color': COLORS.country, 'fill-opacity': fillOpacity(0.12, 0.2) },
+      paint: { 'fill-color': COLORS.country, 'fill-opacity': fillOpacity(0.03, 0.05) },
     },
     {
       id: 'countries-line',
@@ -108,7 +115,7 @@ function regionLayers(): LayerSpecification[] {
         'line-color': COLORS.country,
         // Tenues sobre la textura de la NASA en la vista de globo; más marcadas al
         // acercarse, cuando ya se ve el mapa de calles.
-        'line-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.22, 5, 0.55],
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.12, 5, 0.28],
         'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.4, 6, 1.2],
       },
     },
@@ -118,7 +125,7 @@ function regionLayers(): LayerSpecification[] {
       source: 'states',
       'source-layer': 'states',
       minzoom: 2,
-      paint: { 'fill-color': COLORS.state, 'fill-opacity': fillOpacity(0.14, 0.22) },
+      paint: { 'fill-color': COLORS.state, 'fill-opacity': fillOpacity(0.035, 0.06) },
     },
     {
       id: 'states-line',
@@ -128,7 +135,7 @@ function regionLayers(): LayerSpecification[] {
       minzoom: 2,
       paint: {
         'line-color': COLORS.state,
-        'line-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.5, 8, 0.85],
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.22, 8, 0.4],
         // El zoom debe ir en el nivel superior de la expresión (regla de
         // MapLibre); la selección se decide dentro de cada parada.
         'line-width': [
@@ -148,7 +155,7 @@ function regionLayers(): LayerSpecification[] {
       source: 'municipalities',
       'source-layer': 'municipalities',
       minzoom: 5,
-      paint: { 'fill-color': COLORS.municipality, 'fill-opacity': fillOpacity(0.18, 0.26) },
+      paint: { 'fill-color': COLORS.municipality, 'fill-opacity': fillOpacity(0.04, 0.07) },
     },
     {
       id: 'municipalities-line',
@@ -158,7 +165,7 @@ function regionLayers(): LayerSpecification[] {
       minzoom: 5,
       paint: {
         'line-color': COLORS.municipality,
-        'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.25, 9, 0.7],
+        'line-opacity': ['interpolate', ['linear'], ['zoom'], 5, 0.12, 9, 0.3],
         'line-width': [
           'interpolate',
           ['linear'],

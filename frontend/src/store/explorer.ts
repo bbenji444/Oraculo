@@ -262,7 +262,9 @@ export const useExplorerStore = create<ExplorerState>()(
       showDiscarded: false,
       panelOpen: true,
       searchCollapsed: false,
-      earth: 'night',
+      // De día de entrada, como el localizador (Benji, 02/12/2026: «que por
+      // defecto esté el color de día»). «Ver de noche» la cambia y se recuerda.
+      earth: 'day',
       // Siempre lenta (Benji, 11/11/2026: «siempre va a ser animación lenta»);
       // "Menos movimiento" del sistema la apaga.
       motion: prefersReducedMotion() ? 'off' : 'slow',
@@ -427,6 +429,14 @@ export const useExplorerStore = create<ExplorerState>()(
     {
       name: 'monitor-noticias:explorar',
       storage: createJSONStorage(() => safeStorage),
+      // 1 (02/12/2026): la Tierra pasó a estar de día de entrada; quien la
+      // tenía guardada de noche la ve de día una vez (luego elige con «Ver de
+      // noche», igual que en el localizador). Lo demás se conserva.
+      version: 1,
+      migrate: (persisted, version) => ({
+        ...(persisted as object),
+        ...(version < 1 && { earth: 'day' as const }),
+      }),
       // Preferencias de la persona y la consulta abierta. El último caso usado
       // también: H9.1 agrega varias notas seguidas al mismo caso.
       // Lo guardado antes (la velocidad que se elegía, ADR-0017) ya no manda:
