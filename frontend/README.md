@@ -38,5 +38,7 @@ npm run format     # aplica el formato de Prettier
 npm run build      # build de producción en dist/ (lo sirve nginx)
 ```
 
+En la VM, `dist` es un enlace a `dist.versiones/<commit>`: la actualización automática compila cada versión en su carpeta y cambia el enlace de golpe, sin dejar la pantalla a medias (`scripts/servidor/actualizar.sh`).
+
 Las versiones están fijadas exactamente en `package.json` y `package-lock.json`.
 TypeScript está en la serie 6 porque typescript-eslint todavía no soporta la 7.
