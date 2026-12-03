@@ -104,6 +104,13 @@ export interface ExplorerState {
    * consulta»; Benji, 28/10/2026).
    */
   homeTarget: HomeTarget;
+  /**
+   * Al recargar con una búsqueda abierta, su región se conserva para que se
+   * vea igual; esto queda en verdadero para que la siguiente consulta nueva
+   * («Nueva consulta», «Limpiar globo») empiece en «Todo el mundo» (Benji,
+   * 02/12/2026). No se guarda: solo vale para la página recién cargada.
+   */
+  worldOnNewQuery: boolean;
   selectRegion: (regionId: number | null) => void;
   toggleConcept: (conceptId: number) => void;
   /** Deja exactamente estos conceptos (la ventana «¿Qué rastrear?»). */
@@ -146,7 +153,10 @@ export interface ExplorerState {
   /**
    * «Limpiar globo» (9.6, D10): quita resultados, nota elegida y muro, y vuelve a
    * la vista de México. Región, conceptos y fechas se quedan en el formulario
-   * para buscar otra cosa con un clic; la búsqueda sigue en Historial.
+   * para buscar otra cosa con un clic; la búsqueda sigue en Historial. La
+   * región no se queda si la búsqueda venía de antes de recargar la página
+   * (`worldOnNewQuery`): entonces se suelta y el alcance vuelve a «Todo el
+   * mundo» (useWorldScope).
    *
    * @param target A dónde vuela el globo (por defecto, México).
    */
@@ -279,6 +289,7 @@ export const useExplorerStore = create<ExplorerState>()(
       showCases: false,
       homeRequest: 0,
       homeTarget: 'mexico',
+      worldOnNewQuery: false,
       selectRegion: (regionId) => {
         // Elegir una región detiene el giro: la cámara vuela hacia ella.
         set(regionId === null ? { regionId } : { regionId, spinning: false });
@@ -308,7 +319,9 @@ export const useExplorerStore = create<ExplorerState>()(
       },
       openSearch: (searchId) => {
         // Otra búsqueda: se olvidan la nota elegida y los filtros de la lista.
+        // Si es una búsqueda lanzada, su región ya la eligió el analista.
         set({
+          ...(searchId !== null && { worldOnNewQuery: false }),
           searchId,
           articleId: null,
           listFilter: 'all',
@@ -341,6 +354,8 @@ export const useExplorerStore = create<ExplorerState>()(
           showIrrelevant: false,
           showDiscarded: false,
           spinning: false,
+          // Se reabrió a propósito: su región es la que se quiere ajustar.
+          worldOnNewQuery: false,
         });
       },
       selectArticle: (articleId) => {
@@ -420,6 +435,8 @@ export const useExplorerStore = create<ExplorerState>()(
           searchCollapsed: false,
           homeRequest: state.homeRequest + 1,
           homeTarget: target,
+          // Primera consulta nueva tras recargar: alcance «Todo el mundo».
+          ...(state.worldOnNewQuery && { regionId: null, worldOnNewQuery: false }),
         }));
       },
       showOverview: () => {
@@ -440,17 +457,26 @@ export const useExplorerStore = create<ExplorerState>()(
       // Preferencias de la persona y la consulta abierta. El último caso usado
       // también: H9.1 agrega varias notas seguidas al mismo caso.
       // Lo guardado antes (la velocidad que se elegía, ADR-0017) ya no manda:
-      // la animación es siempre lenta. Con una búsqueda o región abierta el
-      // globo no gira: solo en una consulta nueva o tras 5 minutos sin tocar
-      // nada (useIdleSpin, Benji, 11/11/2026).
+      // la animación es siempre lenta. Con una búsqueda abierta el globo no
+      // gira: solo en una consulta nueva o tras 5 minutos sin tocar nada
+      // (useIdleSpin, Benji, 11/11/2026).
+      // La región guardada tampoco manda: al cargar o recargar, el alcance
+      // queda en «Todo el mundo» (Benji, 02/12/2026: «al actualizar la
+      // pestaña debe ponerse en automático todo el mundo»). Aquí solo se
+      // suelta; la región «Mundo» la elige useWorldScope en cuanto se conoce
+      // su id. Con una búsqueda abierta se conserva, porque el globo encuadra
+      // con ella la zona buscada; la siguiente consulta nueva ya empieza en el
+      // mundo (`worldOnNewQuery`).
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<ExplorerState>;
-        const busy = Boolean(saved.searchId) || saved.regionId != null;
+        const restoring = Boolean(saved.searchId);
         return {
           ...current,
           ...saved,
+          regionId: restoring ? (saved.regionId ?? null) : null,
+          worldOnNewQuery: restoring,
           motion: current.motion,
-          spinning: current.spinning && !busy,
+          spinning: current.spinning && !restoring,
         };
       },
       partialize: (state) => ({

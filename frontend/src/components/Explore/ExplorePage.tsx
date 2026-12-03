@@ -62,6 +62,7 @@ import { Chronology } from './Chronology';
 import { applyTimeline, platformFacet } from './timelineData';
 import { useFinishNotice } from './useFinishNotice';
 import { useIdleSpin } from './useIdleSpin';
+import { useWorldScope } from './useWorldScope';
 import { Icon } from '../ui/Icon';
 
 // Lista vacía estable: un arreglo nuevo en cada render haría redibujar el globo.
@@ -136,6 +137,8 @@ export function ExplorePage({ active = true }: ExplorePageProps) {
   const finishedNotice = useFinishNotice(search);
   // Tras 5 minutos sin tocar nada, el globo gira solo (Benji, 11/11/2026).
   useIdleSpin(active);
+  // Sin región elegida (al cargar o recargar), el alcance es «Todo el mundo».
+  useWorldScope();
   const earth = useExplorerStore((s) => s.earth);
   const wallCaseId = useExplorerStore((s) => s.wallCaseId);
   const inWall = wallCaseId !== null;

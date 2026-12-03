@@ -363,6 +363,11 @@ export function ExploreGlobe({
   // La entrada desde el espacio terminó: hasta entonces nadie más mueve la cámara
   // (el muro de la 9.6 volaría y la entrada lo pisaría).
   const [introFinished, setIntroFinished] = useState(false);
+  // Lo mismo para los efectos que no deben volver a correr cuando cambia.
+  const introFinishedRef = useRef(false);
+  useEffect(() => {
+    introFinishedRef.current = introFinished;
+  }, [introFinished]);
   // Sube cuando aterriza un vuelo que dejó pendiente el encuadre de los paneles.
   const [framePending, setFramePending] = useState(0);
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
@@ -1031,6 +1036,13 @@ export function ExploreGlobe({
     // vista que gira, la Tierra entera.
     if (region.level === 'world') {
       levelRef.current = null;
+      // Al cargar la página el alcance ya es «Todo el mundo» (useWorldScope,
+      // 02/12/2026) y la entrada desde el espacio ya termina ahí, girando:
+      // un vuelo la cortaría a medias. Solo se deja girar.
+      if (!introFinishedRef.current) {
+        if (motionRef.current !== 'off') useExplorerStore.getState().setSpinning(true);
+        return;
+      }
       useExplorerStore.getState().showOverview();
       return;
     }
