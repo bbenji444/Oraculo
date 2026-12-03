@@ -23,6 +23,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- **El globo abre mucho más cerca, como el localizador (02/12/2026).** Benji: «que, al igual que el localizador, tenga un zoom mucho mayor al abrir el monitor». En la computadora el globo mide 2.6 veces el alto libre (antes cabía entero); en el celular de pie, 1.2 veces el ancho, para que se siga viendo redondo. El zoom no pasa de 3.4: no salen los nombres del mapa y el giro no se frena.
+
 - **La Tierra arranca de día (02/12/2026).** Benji: «que por defecto esté el color de día», como el localizador. Quien la tenía guardada de noche la ve de día una vez; luego «Ver de noche» la cambia y se recuerda.
 
 - **Países, estados y municipios en el dorado tenue del localizador (02/12/2026).** Benji: «homologa el color dorado clarito de los estados y localidades». Antes eran gris, azul y violeta; ahora los tres llevan `#e3c779`, con los rellenos y contornos más tenues, igual que el localizador. Las localidades siguen en ámbar.

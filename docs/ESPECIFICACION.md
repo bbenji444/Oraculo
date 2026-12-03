@@ -728,7 +728,7 @@ Errores con formato uniforme: `{ "error": { "code": "...", "message": "...", "de
 
 **Movimiento**
 - Los vuelos duran según la distancia y el cambio de zoom (1.2 a 4.5 s). Subir por las migas de pan es más rápido, y volar a una noticia también (75 % del tiempo, con más arco).
-- En el Centro de mando, la vista general llena el espacio libre y su orilla pasa por detrás de la consola. Al elegir una región o una noticia, la cámara no vuelve a alejarse sola.
+- En el Centro de mando, la vista general tiene el acercamiento del localizador (Benji, 02/12/2026): en pantalla ancha el globo mide 2.6 veces el alto libre y se sale por arriba y por abajo; en el celular de pie mide 1.2 veces el ancho, para que se siga viendo redondo. El zoom queda entre 1.1 y 3.4 (debajo de los nombres del mapa y lejos de donde el giro se detiene). Al elegir una región o una noticia, la cámara no vuelve a alejarse sola.
 - Elegir una noticia siempre la ubica: el vuelo termina la entrada si aún no acaba, y el encuadre de los paneles espera a que aterrice. Si la noticia no tiene lugar, su ficha sale sin vuelo.
 - Control de velocidad: lenta, normal, rápida o sin animación. Se recuerda en el navegador. Si el sistema pide menos movimiento, no hay animaciones.
 

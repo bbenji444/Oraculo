@@ -12,12 +12,16 @@ import {
   columnInTheWay,
   DESKTOP_ARTICLE_OFFSET,
   flyPadding,
-  fitZoom,
   frameZoom,
-  GLOBE_FIT_MAX_ZOOM,
-  GLOBE_FIT_SHARE,
+  GLOBE_FILL_SHARE,
+  GLOBE_PORTRAIT_WIDTH_SHARE,
+  OVERVIEW_MAX_ZOOM,
+  OVERVIEW_MIN_ZOOM,
+  OVERVIEW_CLOSE_ZOOM,
+  overviewDiameter,
+  overviewRefitZoom,
+  overviewZoom,
   overviewPadding,
-  GLOBE_FIT_MIN_ZOOM,
   GLOBE_EXPAND_ZOOM,
   GLOBE_FRAME_MAX_ZOOM,
   globeCamera,
@@ -28,6 +32,8 @@ import {
   ringAround,
   WORLD_DETAIL_MAX_ZOOM,
 } from './framing';
+import { MAX_SPIN_ZOOM } from './spin';
+import { LABELS_MIN_ZOOM } from './style';
 
 const DEG = Math.PI / 180;
 
@@ -325,22 +331,59 @@ describe('frameZoom (encuadre según los paneles)', () => {
   });
 });
 
-describe('fitZoom (globo entero en el espacio libre, diseño 3)', () => {
-  it('achica el globo si no cabe entre el encabezado y la consola', () => {
-    // Medido en el navegador: radio de 239 px con zoom 1.8.
-    const zoom = fitZoom(1.8, 239, { width: 1280, height: 400 });
-    expect(zoom).toBeCloseTo(1.8 + Math.log2(((400 / 2) * GLOBE_FIT_SHARE) / 239));
-    expect(zoom).toBeLessThan(1.8);
+describe('overviewZoom (vista general como el localizador, 02/12/2026)', () => {
+  // Radio del globo en pantalla con un zoom (teselas de 512 px de MapLibre).
+  const radiusPx = (zoom: number, lat: number) =>
+    (512 * 2 ** zoom) / (2 * Math.PI * Math.cos(lat * DEG));
+
+  it('en pantalla ancha el globo mide 2.6 veces el alto libre', () => {
+    const free = { width: 1280, height: 500 };
+    expect(overviewDiameter(free)).toBe(500 * GLOBE_FILL_SHARE);
+    const zoom = overviewZoom(free, 20);
+    expect(2 * radiusPx(zoom, 20)).toBeCloseTo(500 * GLOBE_FILL_SHARE, 3);
+    // Antes cabía entero (zoom ≈ 1.5): ahora está mucho más cerca.
+    expect(zoom).toBeGreaterThan(2.8);
   });
 
-  it('lo agranda si se le deja lugar, sin pasar de los topes', () => {
-    expect(fitZoom(1.8, 239, { width: 1280, height: 640 })).toBeGreaterThan(1.8);
-    expect(fitZoom(1.8, 50, { width: 4000, height: 4000 })).toBe(GLOBE_FIT_MAX_ZOOM);
-    expect(fitZoom(1.8, 239, { width: 100, height: 80 })).toBe(GLOBE_FIT_MIN_ZOOM);
+  it('en el celular de pie mide 1.2 veces el ancho: se sigue viendo redondo', () => {
+    const free = { width: 375, height: 712 };
+    expect(overviewDiameter(free)).toBeCloseTo(375 * GLOBE_PORTRAIT_WIDTH_SHARE);
+    const zoom = overviewZoom(free, 20);
+    expect(2 * radiusPx(zoom, 20)).toBeCloseTo(375 * GLOBE_PORTRAIT_WIDTH_SHARE, 3);
+    // Más cerca que antes, cuando medía justo el ancho.
+    expect(radiusPx(zoom, 20)).toBeGreaterThan(375 / 2);
   });
 
-  it('de cerca no cambia nada', () => {
-    expect(fitZoom(6, 239, { width: 1280, height: 496 })).toBe(6);
+  it('al estirar la ventana el globo crece parejo, sin brincos', () => {
+    let previous = overviewDiameter({ width: 500, height: 600 });
+    for (let width = 510; width <= 1200; width += 10) {
+      const diameter = overviewDiameter({ width, height: 600 });
+      expect(diameter).toBeGreaterThanOrEqual(previous);
+      // Diez píxeles más de ancho nunca agrandan el globo más de 60 px.
+      expect(diameter - previous).toBeLessThan(60);
+      previous = diameter;
+    }
+  });
+
+  it('se queda entre sus topes: sin nombres del mapa y lejos de donde el giro se detiene', () => {
+    expect(overviewZoom({ width: 5000, height: 3000 }, 20)).toBe(OVERVIEW_MAX_ZOOM);
+    expect(overviewZoom({ width: 120, height: 90 }, 20)).toBe(OVERVIEW_MIN_ZOOM);
+    expect(overviewZoom({ width: 0, height: 0 }, 20)).toBe(OVERVIEW_MIN_ZOOM);
+    expect(OVERVIEW_MAX_ZOOM).toBeLessThan(MAX_SPIN_ZOOM);
+    expect(OVERVIEW_MAX_ZOOM).toBeLessThan(LABELS_MIN_ZOOM);
+  });
+
+  it('al reencuadrar no saca a quien se acercó con la rueda', () => {
+    expect(overviewRefitZoom(3.1, 3.3)).toBe(3.3);
+    expect(overviewRefitZoom(OVERVIEW_MAX_ZOOM, 2.9)).toBe(2.9);
+    expect(overviewRefitZoom(OVERVIEW_CLOSE_ZOOM, 3.3)).toBe(OVERVIEW_CLOSE_ZOOM);
+    expect(overviewRefitZoom(9, 3.3)).toBe(9);
+    expect(OVERVIEW_CLOSE_ZOOM).toBe(MAX_SPIN_ZOOM);
+  });
+
+  it('lejos del ecuador pide menos zoom para el mismo tamaño (MapLibre agranda el globo)', () => {
+    const free = { width: 1280, height: 500 };
+    expect(overviewZoom(free, 40)).toBeLessThan(overviewZoom(free, 0));
   });
 });
 
