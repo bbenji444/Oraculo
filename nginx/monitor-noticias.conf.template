@@ -1,18 +1,27 @@
 # Sitio de nginx del monitor de noticias (WSL o el servidor de Proxmox).
 #
 # Es una plantilla: `make up` reemplaza __PROJECT_ROOT__ por la ruta real del
-# proyecto, __LISTEN__ por las direcciones de NGINX_LISTEN (en WSL, solo
+# proyecto, __API_PORT__ por el puerto de la API activa (8000 u 8001),
+# __LISTEN__ por las direcciones de NGINX_LISTEN (en WSL, solo
 # 127.0.0.1:8080), __SENDFILE__ por NGINX_SENDFILE (en WSL, off) y las marcas
 # __GATEWAY_*__ por lo que digan ORACULO_GATEWAY_IPS y GATEWAY_ONLY, y la
 # instala en /etc/nginx/sites-available/monitor-noticias.
 #
 # Qué hace: sirve el frontend compilado (frontend/dist), reenvía /api a la API
-# (uvicorn en el puerto 8000) y sirve los PMTiles de geodata/output con
+# (uvicorn en __API_PORT__) y sirve los PMTiles de geodata/output con
 # soporte de peticiones Range (ADR-0004). Agrega encabezados de seguridad.
 # Detrás del gateway de Oráculo (ADR-0119) confía solo en sus IP: de ahí toma
 # la IP real del analista y los encabezados X-Oraculo-*, y con GATEWAY_ONLY=si
 # no deja entrar a nadie más.
 # Qué NO hace: no termina HTTPS; eso se define en el despliegue (F8).
+
+# --- API activa ----------------------------------------------------------------
+# Al actualizar, la API nueva arranca en el otro puerto; cuando ya responde,
+# `servicios.sh relevo` reescribe este sitio y hace `nginx reload`: lo que ya
+# estaba en curso termina con la API vieja y lo nuevo entra a la nueva.
+upstream monitor_api {
+    server 127.0.0.1:__API_PORT__;
+}
 
 # --- Gateway de Oráculo (ADR-0119) ---------------------------------------------
 # $realip_remote_addr es quien abrió la conexión, antes de que real_ip la

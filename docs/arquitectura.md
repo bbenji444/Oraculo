@@ -11,7 +11,7 @@ Resumen de cómo se arma el sistema. El detalle está en la [especificación](ES
  nginx ──────────────► frontend/dist  (React compilado)
    │  /api/*           geodata/output (PMTiles, /tiles/*, con Range)
    ▼
- API FastAPI (uvicorn, 127.0.0.1:8000)
+ API FastAPI (uvicorn, 127.0.0.1:8000 u 8001 tras un relevo)
    │            │
    │            └── encola tareas ──► Redis ◄── Worker Celery
    ▼                                              │

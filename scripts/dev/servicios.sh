@@ -11,7 +11,9 @@
 # - GATEWAY_ONLY=si: solo el gateway (y la propia máquina) pueden entrar.
 #
 # Quién lo usa: `make up`, `make down`, `make status` y `make logs`.
-# Uso directo: bash scripts/dev/servicios.sh {up|down|status|logs}
+# Uso directo: bash scripts/dev/servicios.sh {up|down|status|logs|relevo}
+# (relevo: cambia la API y el worker por los del código actual sin cortar;
+# lo usa scripts/servidor/actualizar.sh en el servidor).
 #
 # Sin systemd (ADR-0006), PostgreSQL, Redis y nginx se manejan con `service`,
 # y la API, el worker y el reloj con archivos de PID (y sus logs) en RUN_DIR.
@@ -35,7 +37,14 @@ readonly NGINX_DEFAULT_LINK="/etc/nginx/sites-enabled/default"
 
 # Puertos de desarrollo. La API escucha solo en localhost; nginx la expone en
 # 8080 junto con el frontend (nginx/monitor-noticias.conf.template).
-readonly API_PORT=8000
+# La API usa uno de dos puertos: al actualizar en el servidor, la nueva
+# arranca en el que está libre y nginx cambia a ella sin cortar (cmd_relevo).
+# El que está activo se guarda en RUN_DIR/api.port; sin ese archivo, 8000
+# (el de siempre, al que apunta también el proxy de Vite en desarrollo).
+readonly API_PORTS=(8000 8001)
+readonly API_PORT_FILE="${RUN_DIR}/api.port"
+API_PORT="$(cat "${API_PORT_FILE}" 2>/dev/null || echo "${API_PORTS[0]}")"
+[[ " ${API_PORTS[*]} " == *" ${API_PORT} "* ]] || API_PORT="${API_PORTS[0]}"
 readonly NGINX_PORT=8080
 # Procesos del worker: dos bastan en desarrollo; en F4 se ajusta según el
 # límite de concurrencia por proveedor.
@@ -46,6 +55,14 @@ readonly WORKER_CONCURRENCY=2
 readonly APP_READY_TIMEOUT_SECONDS=90
 # Segundos que se espera a que un proceso termine con SIGTERM antes de forzarlo.
 readonly STOP_GRACE_SECONDS=10
+# Al relevar la API, la vieja termina sola lo que tenga en curso (uvicorn
+# espera sus peticiones al recibir SIGTERM). El reporte puede tardar hasta
+# 240 s (proxy_read_timeout de nginx), pero lo normal es mucho menos: se le
+# da un minuto antes de forzarla.
+readonly API_DRAIN_SECONDS=60
+# Tras arrancar la API nueva se espera a que /health dé 200: tras un reinicio
+# completo tardó ~1.5 min en la VM (journal del 03/12/2026 UTC).
+readonly RELEVO_TIMEOUT_SECONDS=240
 
 # Por defecto, lo de desarrollo: nginx solo escucha en la propia máquina.
 readonly DEFAULT_NGINX_LISTEN="127.0.0.1:${NGINX_PORT}"
@@ -85,6 +102,7 @@ arrancar_proceso() {
 
 detener_proceso() {
   local nombre="$1"
+  local gracia="${2:-${STOP_GRACE_SECONDS}}"
   local pid_file="${RUN_DIR}/${nombre}.pid"
   if ! pid_vivo "${pid_file}"; then
     rm -f "${pid_file}"
@@ -97,7 +115,7 @@ detener_proceso() {
   # para incluir los procesos hijos (recargador de uvicorn, hijos de Celery).
   kill -TERM -- "-${pid}" 2>/dev/null || true
   local i
-  for ((i = 0; i < STOP_GRACE_SECONDS * 2; i++)); do
+  for ((i = 0; i < gracia * 2; i++)); do
     kill -0 "${pid}" 2>/dev/null || break
     sleep 0.5
   done
@@ -107,6 +125,55 @@ detener_proceso() {
   fi
   rm -f "${pid_file}"
   ok "${nombre} detenido"
+}
+
+# Arranca la API en un puerto. Uso: arrancar_api <nombre> <puerto>
+# El nombre es el de su PID y su log en RUN_DIR (api, o api-nuevo al relevar).
+arrancar_api() {
+  local nombre="$1" puerto="$2"
+  # En desarrollo, --reload reinicia la API al guardar código. En /mnt/d no
+  # llegan avisos de cambios de archivos desde Windows, así que watchfiles
+  # revisa por sondeo. En el servidor (API_RELOAD=false) la API queda fija.
+  local reload_args=()
+  if [[ "${API_RELOAD:-true}" == "true" ]]; then
+    reload_args=(--reload --reload-dir app)
+  fi
+  arrancar_proceso "${nombre}" env WATCHFILES_FORCE_POLLING=true \
+    "${UV_BIN}" run --frozen uvicorn app.main:app \
+    --host 127.0.0.1 --port "${puerto}" "${reload_args[@]}" --no-access-log
+}
+
+# Arranca un worker de Celery. Uso: arrancar_worker <nombre> <nodo de Celery>
+arrancar_worker() {
+  arrancar_proceso "$1" "${UV_BIN}" run --frozen celery -A app.worker.celery_app worker \
+    --loglevel=INFO --concurrency="${WORKER_CONCURRENCY}" --hostname="$2"
+}
+
+# El reloj (celery beat) encola la ingesta al índice local cada
+# INGEST_INTERVAL_MINUTES y la limpieza diaria (ADR-0013). Guarda cuándo
+# corrió cada tarea en RUN_DIR, no en el repositorio.
+arrancar_beat() {
+  arrancar_proceso beat "${UV_BIN}" run --frozen celery -A app.worker.celery_app beat \
+    --loglevel=INFO --schedule="${RUN_DIR}/celerybeat-schedule"
+}
+
+# Como esperar_listo, pero sin terminar el script al acabarse el tiempo: el
+# relevo tiene que apagar lo que arrancó antes de reportar el fallo.
+# Uso: intentar_hasta <segundos> comando args...
+intentar_hasta() {
+  local limite="$1"; shift
+  local i
+  for ((i = 0; i < limite * 2; i++)); do
+    if "$@" >/dev/null 2>&1; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+# 200 y "status": "ok" en /health de la API de ese puerto (base, Redis y
+# worker bien).
+api_sana() {
+  curl -fsS --max-time 10 "http://127.0.0.1:$1/api/v1/health" | grep -q '"status": *"ok"'
 }
 
 # --- nginx ---------------------------------------------------------------------
@@ -138,11 +205,12 @@ instalar_sitio_nginx() {
   fi
   local gateway_only="${GATEWAY_ONLY:-no}"
   LISTEN_LINES="${listen_lines}" GEO_LINES="${geo_lines}" REAL_IP_LINES="${real_ip_lines}" \
-    awk -v root="${ROOT_DIR}" -v sendfile="${NGINX_SENDFILE:-off}" -v only="${gateway_only}" '
+    awk -v root="${ROOT_DIR}" -v sendfile="${NGINX_SENDFILE:-off}" -v only="${gateway_only}" \
+      -v api_port="${API_PORT}" '
     /^[[:space:]]*__LISTEN__[[:space:]]*$/ { printf "%s", ENVIRON["LISTEN_LINES"]; next }
     /^[[:space:]]*__GATEWAY_GEO__[[:space:]]*$/ { printf "%s", ENVIRON["GEO_LINES"]; next }
     /^[[:space:]]*__GATEWAY_REAL_IP__[[:space:]]*$/ { printf "%s", ENVIRON["REAL_IP_LINES"]; next }
-    { gsub(/__PROJECT_ROOT__/, root); gsub(/__SENDFILE__/, sendfile); gsub(/__GATEWAY_ONLY__/, only); print }
+    { gsub(/__PROJECT_ROOT__/, root); gsub(/__SENDFILE__/, sendfile); gsub(/__GATEWAY_ONLY__/, only); gsub(/__API_PORT__/, api_port); print }
   ' "${ROOT_DIR}/nginx/monitor-noticias.conf.template" \
     | como_root tee "${NGINX_SITE}" >/dev/null
   como_root ln -sf "${NGINX_SITE}" "${NGINX_SITE_LINK}"
@@ -199,18 +267,8 @@ cmd_up() {
   ok "Redis listo"
 
   paso "API, worker y reloj de Celery"
-  # En desarrollo, --reload reinicia la API al guardar código. En /mnt/d no
-  # llegan avisos de cambios de archivos desde Windows, así que watchfiles
-  # revisa por sondeo. En el servidor (API_RELOAD=false) la API queda fija.
-  local reload_args=()
-  if [[ "${API_RELOAD:-true}" == "true" ]]; then
-    reload_args=(--reload --reload-dir app)
-  fi
-  arrancar_proceso api env WATCHFILES_FORCE_POLLING=true \
-    "${UV_BIN}" run --frozen uvicorn app.main:app \
-    --host 127.0.0.1 --port "${API_PORT}" "${reload_args[@]}" --no-access-log
-  arrancar_proceso worker "${UV_BIN}" run --frozen celery -A app.worker.celery_app worker \
-    --loglevel=INFO --concurrency="${WORKER_CONCURRENCY}" --hostname="worker@%h"
+  arrancar_api api "${API_PORT}"
+  arrancar_worker worker "worker@%h"
   # /app-config es pública y ligera (openapi.json pide llave desde ADR-0042).
   LIMITE_ESPERA="${APP_READY_TIMEOUT_SECONDS}" esperar_listo "La API" curl -fsS -o /dev/null "http://127.0.0.1:${API_PORT}/api/v1/app-config"
   ok "API respondiendo en el puerto ${API_PORT}"
@@ -219,11 +277,7 @@ cmd_up() {
   LIMITE_ESPERA="${APP_READY_TIMEOUT_SECONDS}" esperar_listo "El worker" bash -c \
     "curl -s http://127.0.0.1:${API_PORT}/api/v1/health | grep -q '\"workers\"'"
   ok "Worker respondiendo"
-  # El reloj (celery beat) encola la ingesta al índice local cada
-  # INGEST_INTERVAL_MINUTES y la limpieza diaria (ADR-0013). Guarda cuándo
-  # corrió cada tarea en RUN_DIR, no en el repositorio.
-  arrancar_proceso beat "${UV_BIN}" run --frozen celery -A app.worker.celery_app beat \
-    --loglevel=INFO --schedule="${RUN_DIR}/celerybeat-schedule"
+  arrancar_beat
 
   paso "nginx"
   if [[ ! -f "${ROOT_DIR}/frontend/dist/index.html" ]]; then
@@ -248,12 +302,85 @@ cmd_down() {
   detener_proceso beat
   detener_proceso worker
   detener_proceso api
+  # Restos de un relevo que se interrumpió (apagaron la VM a la mitad).
+  detener_proceso worker-nuevo >/dev/null
+  detener_proceso api-nuevo >/dev/null
   como_root service nginx stop >/dev/null 2>&1 || true
   ok "nginx detenido"
   como_root service redis-server stop >/dev/null 2>&1 || true
   ok "Redis detenido"
   como_root service postgresql stop >/dev/null 2>&1 || true
   ok "PostgreSQL detenido"
+}
+
+# Cambia la API y el worker por los del código actual sin cortar el servicio
+# (azul/verde). Lo usa scripts/servidor/actualizar.sh en vez de reiniciar todo:
+# `systemctl restart monitor-noticias` bajaba nginx, la base y Redis y dejaba
+# ~1.5 min de 502 (journal del 03/12/2026 UTC).
+#   1. Arranca la API nueva en el puerto libre (8000 u 8001) y un worker nuevo
+#      junto al viejo, y espera a que /health de la nueva dé 200.
+#   2. Reescribe el sitio de nginx con el puerto nuevo y hace reload: nginx
+#      no se apaga; lo que está en curso termina con la API vieja.
+#   3. Apaga la API y el worker viejos y reinicia el reloj (no atiende a nadie).
+# Si la nueva no responde, la apaga y termina con error SIN tocar nginx: la
+# versión anterior sigue atendiendo. PostgreSQL y Redis no se tocan.
+cmd_relevo() {
+  cargar_env >/dev/null
+  revisar_candado
+  revisar_gateway
+  mkdir -p "${RUN_DIR}"
+  [[ -x "${UV_BIN}" ]] || fallo "No se encontró uv."
+  local viejo="${API_PORT}" nuevo="${API_PORTS[0]}"
+  [[ "${viejo}" != "${API_PORTS[0]}" ]] || nuevo="${API_PORTS[1]}"
+
+  paso "Versión nueva junto a la que atiende (API en el puerto ${nuevo})"
+  # Restos de un relevo anterior que no terminó.
+  detener_proceso worker-nuevo >/dev/null
+  detener_proceso api-nuevo >/dev/null
+  if ss -ltnH "( sport = :${nuevo} )" | grep -q .; then
+    fallo "El puerto ${nuevo} está ocupado por otro proceso: no se puede relevar la API."
+  fi
+  arrancar_api api-nuevo "${nuevo}"
+  # Viejo y nuevo conviven unos segundos: cada uno con su nombre de nodo, para
+  # que Celery no los confunda (DuplicateNodenameWarning).
+  arrancar_worker worker-nuevo "worker-${nuevo}@%h"
+  if ! intentar_hasta "${RELEVO_TIMEOUT_SECONDS}" api_sana "${nuevo}" \
+    || ! intentar_hasta "${APP_READY_TIMEOUT_SECONDS}" grep -q ' ready\.' "${RUN_DIR}/worker-nuevo.log"; then
+    detener_proceso worker-nuevo
+    detener_proceso api-nuevo
+    fallo "La versión nueva no respondió: nginx sigue con la anterior (puerto ${viejo}). Ver ${RUN_DIR}/api-nuevo.log y worker-nuevo.log"
+  fi
+  ok "La API nueva responde /health en el puerto ${nuevo}"
+
+  paso "nginx pasa a la versión nueva"
+  # En un subproceso: si `nginx -t` falla, fallo() solo termina el subproceso
+  # y aquí se regresa el sitio al puerto viejo antes de rendirse.
+  if ! (API_PORT="${nuevo}" && instalar_sitio_nginx); then
+    (instalar_sitio_nginx) || true
+    detener_proceso worker-nuevo
+    detener_proceso api-nuevo
+    fallo "La configuración nueva de nginx no pasó nginx -t: sigue la versión anterior."
+  fi
+  como_root service nginx reload >/dev/null
+  echo "${nuevo}" > "${API_PORT_FILE}"
+  API_PORT="${nuevo}"
+  ok "nginx manda /api al puerto ${nuevo} (reload, sin cortar)"
+
+  # Desde aquí la versión nueva ya atiende: un tropiezo al apagar la vieja o
+  # al arrancar el reloj se avisa, pero el relevo no se da por fallido.
+  paso "Se apaga la versión anterior"
+  # Los procesos de nginx de antes del reload siguen con sus peticiones a la
+  # API vieja; la API vieja las termina antes de salir (SIGTERM).
+  sleep 1
+  detener_proceso api "${API_DRAIN_SECONDS}"
+  detener_proceso worker "${API_DRAIN_SECONDS}"
+  local archivo
+  for archivo in api.pid api.log worker.pid worker.log; do
+    mv -f "${RUN_DIR}/${archivo/./-nuevo.}" "${RUN_DIR}/${archivo}"
+  done
+  detener_proceso beat
+  (arrancar_beat) || aviso "El reloj (beat) no arrancó: revisar ${RUN_DIR}/beat.log"
+  ok "Relevo listo: la API corre en el puerto ${nuevo}"
 }
 
 linea_estado() {
@@ -273,7 +400,7 @@ cmd_status() {
   linea_estado "nginx" "$(como_root service nginx status >/dev/null 2>&1 && echo si || echo no)" "(puerto ${NGINX_PORT})"
 
   paso "Puertos escuchando"
-  ss -ltnH "( sport = :5432 or sport = :6379 or sport = :${API_PORT} or sport = :${NGINX_PORT} )" \
+  ss -ltnH "( sport = :5432 or sport = :6379 or sport = :${API_PORTS[0]} or sport = :${API_PORTS[1]} or sport = :${NGINX_PORT} )" \
     | awk '{print "    " $4}' | sort -u
 
   paso "GET /api/v1/health (a través de nginx)"
@@ -297,7 +424,8 @@ cmd_logs() {
 case "${1:-}" in
   up) cmd_up ;;
   down) cmd_down ;;
+  relevo) cmd_relevo ;;
   status) cmd_status ;;
   logs) cmd_logs ;;
-  *) echo "Uso: $0 {up|down|status|logs}" >&2; exit 2 ;;
+  *) echo "Uso: $0 {up|down|status|logs|relevo}" >&2; exit 2 ;;
 esac

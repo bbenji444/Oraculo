@@ -8,6 +8,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- **Actualizar el monitor en la VM ya no lo tumba (03/12/2026).** Benji veía en Oráculo «La API respondió con error (502)» cada vez que entraba algo a `develop`: la actualización automática reiniciaba todo el servicio (nginx, base, Redis, API y worker) y tardaba ~1.5 min en volver. Ahora la versión nueva arranca junto a la vieja en otro puerto (8000/8001), nginx cambia a ella con un `reload` cuando su `/health` ya da 200 y solo entonces se apaga la vieja; la pantalla se compila en su propia carpeta y se publica cambiando un enlace. Si la nueva no arranca, nginx nunca cambia y la anterior sigue atendiendo.
+
 - **Cambiar de llave ya no bloquea el monitor 15 minutos a todos (20/11/2026).** Detrás de Oráculo todas las peticiones llegan con la misma IP; la llave vieja, que la pantalla sigue mandando unos segundos, sumaba «intentos fallidos» y frenaba a todos, incluso con llave buena. Ahora una llave revocada o vencida no cuenta como intento y una llave vigente siempre entra (ADR-0125).
 
 - **Solo sirve la llave más nueva (20/11/2026).** Benji: con la llave vieja y la nueva «me sigue dejando entrar con ambos». Una llave de consola sobrevivía a «Generar nueva». Ahora crear una llave, por cualquier camino, revoca todas las anteriores de esa persona (ADR-0124).

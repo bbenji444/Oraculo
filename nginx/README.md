@@ -5,7 +5,7 @@ Configuración de nginx, el servidor web que une todo en un solo punto de entrad
 | Ruta | Qué sirve |
 |---|---|
 | `/` | El frontend compilado (`frontend/dist`). |
-| `/api/` | Reenvía a la API (uvicorn en `127.0.0.1:8000`). |
+| `/api/` | Reenvía a la API (uvicorn en `127.0.0.1:8000` u `8001`: el upstream `monitor_api` apunta a la activa; al actualizar cambia con un reload, sin cortar). |
 | `/tiles/` | Los PMTiles de `geodata/output/`, con soporte de peticiones Range ([ADR-0004](../docs/adr/0004-maplibre-globo-y-pmtiles.md)). |
 
 | Archivo | Qué es |
