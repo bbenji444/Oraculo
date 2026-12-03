@@ -56,10 +56,12 @@ make logs                                  # logs de la API, el worker y el relo
 2. Baja el código e instala las dependencias que hayan cambiado.
 3. Compila la pantalla en su propia carpeta (`frontend/dist.versiones/`), sin tocar la que se sirve.
 4. Migra.
-5. **Releva sin cortar** (`scripts/dev/servicios.sh relevo`): arranca la API nueva en el otro puerto (8000 u 8001) y un worker nuevo junto al viejo; cuando `/health` de la nueva da 200, reescribe el sitio de nginx con ese puerto y hace `reload` (nginx no se apaga), luego apaga la API y el worker viejos y reinicia el reloj. El puerto activo queda en `~/.local/state/monitor-noticias/api.port`.
+5. **Releva sin cortar** (`sudo systemctl reload monitor-noticias`, que corre `scripts/dev/servicios.sh relevo` dentro del servicio): arranca la API nueva en el otro puerto (8000 u 8001) y un worker nuevo junto al viejo; cuando `/health` de la nueva da 200, reescribe el sitio de nginx con ese puerto y hace `reload` (nginx no se apaga), luego apaga la API y el worker viejos y reinicia el reloj. El puerto activo queda en `~/.local/state/monitor-noticias/api.port`.
 6. Cambia el enlace `frontend/dist` a la pantalla nueva de golpe (un rename).
 
 Si algo falla antes del paso 5, o la versión nueva no responde, nginx sigue mandando a la anterior: el script regresa el código, lo reporta en el journal y lo vuelve a intentar en la siguiente revisión. Hasta el 03/12/2026 se hacía `systemctl restart monitor-noticias`, que bajaba todo y dejaba ~1.5 min de error 502 en Oráculo; ese reinicio completo ahora solo ocurre al encender o apagar la VM.
+
+**Una vez, tras el 03/12/2026:** correr `make instalar-servicio` en la VM (pide contraseña). Instala el `ExecReload` del servicio y el permiso `systemctl reload monitor-noticias`. El relevo tiene que correr dentro de `monitor-noticias`: si lo arranca el temporizador, systemd mata la API nueva cuando termina la actualización (pasó el 03/12/2026). Mientras falte ese paso, la actualización usa el reinicio completo de antes y lo avisa en el journal.
 
 Para ver qué hizo:
 

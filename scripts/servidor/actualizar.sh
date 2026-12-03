@@ -13,7 +13,8 @@
 #   4. compila la pantalla en su propia carpeta (frontend/dist.versiones/),
 #      sin tocar la que se está sirviendo;
 #   5. aplica migraciones;
-#   6. releva la API y el worker sin cortar (servicios.sh relevo: la nueva
+#   6. releva la API y el worker sin cortar (systemctl reload monitor-noticias
+#      = servicios.sh relevo dentro del servicio; la nueva
 #      arranca en el otro puerto y nginx cambia con un reload cuando /health
 #      ya da 200);
 #   7. publica la pantalla nueva cambiando el enlace frontend/dist de golpe.
@@ -128,6 +129,12 @@ main() {
       (cd backend && "${UV_BIN}" sync --frozen --quiet) || true
     fi
     [[ -z "${frontend_nuevo}" ]] || rm -rf "${frontend_nuevo}"
+    # Con el relevo nginx no cambió y la anterior sigue; solo el reinicio
+    # completo (servidor sin `make instalar-servicio`) puede haberla bajado.
+    if ! curl -fsS --max-time 10 "${HEALTH_URL}" >/dev/null 2>&1; then
+      marca "El monitor no responde: se reinicia con ${viejo:0:7}."
+      sudo -n /usr/bin/systemctl restart monitor-noticias || marca "ERROR: tampoco arrancó; revisar a mano."
+    fi
     exit 1
   fi
 
