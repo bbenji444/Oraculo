@@ -1,0 +1,614 @@
+/* ── Menú de secciones en 3D (HudDock) ─────────────────────────────────────────
+   Benji (02/12/2026): los íconos del menú de la izquierda se mueven «acorde a
+   lo que representan», como en el localizador. Las secciones que los dos
+   módulos comparten llevan exactamente la animación del localizador (su
+   frontend/src/styles/localizador.css, 01/12/2026); las propias del monitor
+   tienen la suya:
+   - Explorar (el globo, como «Localizar»): la Tierra gira sobre su eje y la
+     rodea su órbita, siempre;
+   - Casos (igual): el expediente se abre, sus hojas se asoman y un punto de
+     luz recorre el borde, como el hilo que une las notas del caso;
+   - Conceptos (propia): la etiqueta cuelga de su ojal, se mece y la cruza un
+     destello, como un tema recién marcado;
+   - Historial (igual): el reloj se recuesta como una carátula y su manecilla
+     de luz barre hacia atrás, rebobinando;
+   - Envíos (propia): el avión de papel despega, sale por un lado, regresa por
+     el otro y al aterrizar sale un pulso: el reporte entregado;
+   - Estado del sistema (propia): el monitor late dos veces (lub-dub) y una
+     línea de electrocardiograma lo cruza;
+   - Accesos (igual): la persona se voltea como un gafete y una línea de luz
+     la escanea;
+   - Salir (igual): se hunde hacia el fondo y vuelve a entrar.
+
+   Cuándo se ve (igual que el localizador):
+   - la sección elegida repite su animación con calma, encendida y con un
+     pulso de luz: es lo que se ve en el celular y la tableta, sin ratón;
+   - con ratón, al pasar encima se anima a su velocidad y sale hacia quien
+     mira (`hover: hover`, para que en el celular no se quede «pegada»);
+   - al tocar o hacer clic, el ícono se hunde un poco, como un botón físico;
+   - en la barra vertical (desde 640 px) además flotan en ola. En el
+     encabezado del celular no flotan y el pulso es más chico, para no
+     salirse del renglón.
+   Se anima el dibujo del ícono (`.hud-icon`) y una capa de luz propia de cada
+   sección (`::after`); el círculo de hud.css no cambia. El brillo del dibujo
+   es `text-shadow` (la letra de íconos) y no `filter`, que el monitor no usa
+   para no cargar más la tarjeta de video del globo (components/ui/README.md).
+   Con «Reducir movimiento» del sistema no se anima nada.
+
+   Quién lo usa: styles/index.css lo carga después de hud.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .hud-dock {
+    /* Profundidad de la escena: con menos, los giros se deforman de más. */
+    perspective: 520px;
+  }
+  .hud-dock-link,
+  .hud-dock-icon,
+  .hud-dock-icon .hud-icon {
+    transform-style: preserve-3d;
+  }
+  .hud-dock-link {
+    /* Cuánto crece el pulso (Envíos): en el celular, menos. */
+    --dock-pulso: 1.25;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .hud-dock-link:active {
+    transform: scale(0.88);
+    transition-duration: 0.08s;
+  }
+  .hud-dock-icon {
+    position: relative;
+  }
+  /* El dibujo va encima de su capa de luz. */
+  .hud-dock-icon .hud-icon {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Lo que hace cada sección: su animación, su capa de luz y su duración. */
+  .hud-dock-link {
+    --dock-accion: none;
+    --dock-capa: none;
+    --dock-duracion: 1.6s;
+  }
+  .hud-dock-link[href='#/explorar'] {
+    --dock-accion: dock-globo;
+  }
+  .hud-dock-link[href='#/casos'] {
+    --dock-accion: dock-expediente;
+    --dock-capa: dock-ruta;
+    --dock-duracion: 2.2s;
+  }
+  .hud-dock-link[href='#/conceptos'] {
+    --dock-accion: dock-etiqueta;
+    --dock-capa: dock-destello;
+    --dock-duracion: 2s;
+  }
+  .hud-dock-link[href='#/historial'] {
+    --dock-accion: dock-rebobina;
+    --dock-capa: dock-barrido;
+  }
+  .hud-dock-link[href='#/envios'] {
+    --dock-accion: dock-envio;
+    --dock-capa: dock-pulso;
+    --dock-duracion: 2s;
+  }
+  .hud-dock-link[href='#/estado'] {
+    --dock-accion: dock-latido;
+    --dock-capa: dock-ecg;
+    --dock-duracion: 1.4s;
+  }
+  .hud-dock-link[href='#/accesos'] {
+    --dock-accion: dock-gafete;
+    --dock-capa: dock-escaneo;
+    --dock-duracion: 2s;
+  }
+  .hud-dock-exit {
+    --dock-accion: dock-salir;
+  }
+  /* La etiqueta se mece desde su lado ancho, como colgada de su ojal. */
+  .hud-dock-link[href='#/conceptos'] .hud-icon {
+    transform-origin: 25% 50%;
+  }
+
+  /* La capa de luz de cada sección, apagada hasta que se anima. */
+  .hud-dock-link[href='#/casos'] .hud-dock-icon::after,
+  .hud-dock-link[href='#/conceptos'] .hud-dock-icon::after,
+  .hud-dock-link[href='#/historial'] .hud-dock-icon::after,
+  .hud-dock-link[href='#/envios'] .hud-dock-icon::after,
+  .hud-dock-link[href='#/estado'] .hud-dock-icon::after,
+  .hud-dock-link[href='#/accesos'] .hud-dock-icon::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+  }
+  /* Casos: un punto de luz que recorre el borde con su estela. */
+  .hud-dock-link[href='#/casos'] .hud-dock-icon::after {
+    inset: -3px;
+    background:
+      radial-gradient(circle at 50% 3px, #e6fbff 0 2px, rgb(0 210 255 / 0.9) 3px, transparent 5px),
+      conic-gradient(from -70deg, transparent 0 60%, rgb(0 210 255 / 0.6) 100%);
+    -webkit-mask: radial-gradient(circle, transparent 58%, #000 61%);
+    mask: radial-gradient(circle, transparent 58%, #000 61%);
+  }
+  /* Conceptos: un destello en diagonal, como luz sobre una etiqueta nueva. */
+  .hud-dock-link[href='#/conceptos'] .hud-dock-icon::after {
+    inset: 2px;
+    background: linear-gradient(
+      120deg,
+      transparent 40%,
+      rgb(0 210 255 / 0.2) 46%,
+      rgb(230 251 255 / 0.75) 50%,
+      rgb(0 210 255 / 0.2) 54%,
+      transparent 60%
+    );
+    background-size: 300% 300%;
+  }
+  /* Historial: una manecilla de luz con su estela, que gira hacia atrás. */
+  .hud-dock-link[href='#/historial'] .hud-dock-icon::after {
+    inset: 2px;
+    background: conic-gradient(from 0deg, rgb(0 210 255 / 0.55), transparent 28%);
+  }
+  /* Envíos: un aro que se abre al aterrizar el avión (entregado). */
+  .hud-dock-link[href='#/envios'] .hud-dock-icon::after {
+    inset: 0;
+    border: 1.5px solid rgb(0 210 255 / 0.85);
+  }
+  /* Estado: la línea de un electrocardiograma que cruza de izquierda a
+     derecha. */
+  .hud-dock-link[href='#/estado'] .hud-dock-icon::after {
+    inset: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent 44%,
+      rgb(0 210 255 / 0.15) 47%,
+      rgb(0 210 255 / 0.85) 50%,
+      rgb(0 210 255 / 0.15) 53%,
+      transparent 56%
+    );
+    background-size: 300% 100%;
+  }
+  /* Accesos: una línea de luz que recorre el círculo de arriba abajo. */
+  .hud-dock-link[href='#/accesos'] .hud-dock-icon::after {
+    inset: 2px;
+    background: linear-gradient(
+      180deg,
+      transparent 44%,
+      rgb(0 210 255 / 0.15) 47%,
+      rgb(0 210 255 / 0.85) 50%,
+      rgb(0 210 255 / 0.15) 53%,
+      transparent 56%
+    );
+    background-size: 100% 300%;
+  }
+
+  /* La elegida: su animación con calma, encendida y con pulso de luz. */
+  .hud-dock-link[aria-current='page'] .hud-icon {
+    animation: var(--dock-accion) calc(var(--dock-duracion) * 2.5) ease-in-out infinite;
+    text-shadow: 0 0 6px rgb(0 210 255 / 0.9);
+  }
+  .hud-dock-link[aria-current='page'] .hud-dock-icon {
+    animation: dock-brillo 2.4s ease-in-out infinite;
+  }
+  .hud-dock-link[aria-current='page'] .hud-dock-icon::after {
+    animation: var(--dock-capa) calc(var(--dock-duracion) * 2.5) ease-in-out infinite;
+  }
+  /* El barrido del historial no se detiene: gira parejo. */
+  .hud-dock-link[href='#/historial'][aria-current='page'] .hud-dock-icon::after {
+    animation-timing-function: linear;
+  }
+
+  /* Explorar lleva siempre su órbita, como la Tierra del localizador: tenue
+     en reposo, rápida al pasar el ratón y más gruesa y brillante cuando es
+     la sección elegida. */
+  .hud-dock-link[href='#/explorar'] .hud-dock-icon::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid rgb(0 210 255 / 0.3);
+    border-top-color: rgb(0 210 255 / 0.8);
+    pointer-events: none;
+    transition:
+      border-color 0.25s,
+      box-shadow 0.25s;
+    animation: dock-orbita 7s linear infinite;
+  }
+  .hud-dock-link[href='#/explorar'][aria-current='page'] .hud-dock-icon::after {
+    inset: -6px;
+    border-width: 2px;
+    border-color: rgb(0 210 255 / 0.65);
+    border-top-color: rgb(0 210 255);
+    box-shadow:
+      0 0 12px rgb(0 210 255 / 0.65),
+      inset 0 0 8px rgb(0 210 255 / 0.35);
+    animation: dock-orbita 4s linear infinite;
+  }
+}
+
+/* En el encabezado del celular el renglón del menú se desliza y recorta lo
+   que se sale: la órbita de Explorar se pega al círculo para no cortarse. */
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .hud-dock-link[href='#/explorar'] .hud-dock-icon::after,
+  .hud-dock-link[href='#/explorar'][aria-current='page'] .hud-dock-icon::after {
+    inset: -3px;
+  }
+}
+
+/* Con ratón: al pasar encima, cada sección hace lo suyo a su velocidad. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hud-dock-link:hover .hud-dock-icon,
+  .hud-dock-link:focus-visible .hud-dock-icon {
+    background: rgb(0 210 255 / 0.16);
+    box-shadow: 0 0 14px rgb(0 210 255 / 0.4);
+  }
+  .hud-dock-link:hover .hud-icon,
+  .hud-dock-link:focus-visible .hud-icon {
+    animation: var(--dock-accion) var(--dock-duracion) ease-in-out infinite;
+  }
+  .hud-dock-link:hover .hud-dock-icon::after,
+  .hud-dock-link:focus-visible .hud-dock-icon::after {
+    animation: var(--dock-capa) var(--dock-duracion) ease-in-out infinite;
+  }
+  .hud-dock-link[href='#/historial']:hover .hud-dock-icon::after {
+    animation-timing-function: linear;
+  }
+  .hud-dock-link[href='#/explorar']:hover .hud-dock-icon::after,
+  .hud-dock-link[href='#/explorar']:focus-visible .hud-dock-icon::after {
+    border-color: rgb(0 210 255 / 0.55);
+    border-top-color: rgb(0 210 255);
+    box-shadow: 0 0 10px rgb(0 210 255 / 0.5);
+    animation: dock-orbita 1.6s linear infinite;
+  }
+}
+
+/* La barra vertical: los íconos flotan en ola y, con ratón, salen hacia quien
+   mira. Ahí sí cabe un pulso más grande. */
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .hud-dock-link {
+    --dock-pulso: 1.6;
+  }
+  .hud-dock-icon {
+    animation: dock-flota 6s ease-in-out infinite alternate;
+  }
+  /* El desfase de la ola: cada ícono empieza 0.8 s después que el anterior. */
+  .hud-dock > :nth-child(2) .hud-dock-icon {
+    animation-delay: -0.8s;
+  }
+  .hud-dock > :nth-child(3) .hud-dock-icon {
+    animation-delay: -1.6s;
+  }
+  .hud-dock > :nth-child(4) .hud-dock-icon {
+    animation-delay: -2.4s;
+  }
+  .hud-dock > :nth-child(5) .hud-dock-icon {
+    animation-delay: -3.2s;
+  }
+  .hud-dock > :nth-child(6) .hud-dock-icon {
+    animation-delay: -4s;
+  }
+  .hud-dock > :nth-child(7) .hud-dock-icon {
+    animation-delay: -4.8s;
+  }
+  .hud-dock > :nth-child(8) .hud-dock-icon {
+    animation-delay: -5.6s;
+  }
+  .hud-dock > :nth-child(9) .hud-dock-icon {
+    animation-delay: -6.4s;
+  }
+  .hud-dock-link[aria-current='page'] .hud-dock-icon {
+    animation:
+      dock-flota 6s ease-in-out infinite alternate,
+      dock-brillo 2.4s ease-in-out infinite;
+  }
+}
+@media (min-width: 640px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .hud-dock-link:hover,
+  .hud-dock-link:focus-visible {
+    transform: translateZ(22px);
+  }
+  .hud-dock-link:hover:active {
+    transform: translateZ(8px) scale(0.92);
+  }
+}
+
+/* ── Animaciones propias del monitor ────────────────────────────────────────── */
+
+/* Conceptos: la etiqueta cuelga de su ojal (a la izquierda del dibujo), se
+   mece de un lado a otro cada vez menos y se acerca un poco al quedarse. */
+@keyframes dock-etiqueta {
+  0% {
+    transform: rotateZ(0);
+  }
+  18% {
+    transform: rotateY(-20deg) rotateZ(-18deg);
+  }
+  36% {
+    transform: rotateY(16deg) rotateZ(13deg);
+  }
+  52% {
+    transform: rotateY(-10deg) rotateZ(-7deg);
+  }
+  66% {
+    transform: rotateY(5deg) rotateZ(3deg) translateZ(6px) scale(1.1);
+  }
+  80%,
+  100% {
+    transform: rotateZ(0);
+  }
+}
+/* Conceptos: el destello cruza en diagonal mientras se mece. */
+@keyframes dock-destello {
+  0% {
+    background-position: 100% 100%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    background-position: 0 0;
+    opacity: 1;
+  }
+  70%,
+  100% {
+    background-position: 0 0;
+    opacity: 0;
+  }
+}
+/* Envíos: el avión de papel toma vuelo hacia arriba a la derecha, sale,
+   vuelve a entrar por abajo a la izquierda y aterriza con un pequeño golpe. */
+@keyframes dock-envio {
+  0%,
+  8% {
+    transform: translate3d(0, 0, 0) rotateZ(0);
+    opacity: 1;
+  }
+  14% {
+    transform: translate3d(-3px, 2px, 0) rotateZ(8deg);
+  }
+  36% {
+    transform: translate3d(16px, -12px, 18px) rotateZ(-22deg);
+    opacity: 0;
+  }
+  37% {
+    transform: translate3d(-16px, 12px, -10px) rotateZ(-22deg);
+    opacity: 0;
+  }
+  52% {
+    transform: translate3d(0, 0, 0) rotateZ(0) scale(1.15);
+    opacity: 1;
+  }
+  62%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+}
+/* Estado del sistema: dos latidos seguidos (lub-dub) y una pausa. */
+@keyframes dock-latido {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.22) translateZ(6px);
+  }
+  22% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.14) translateZ(4px);
+  }
+  44% {
+    transform: scale(1);
+  }
+}
+/* Estado del sistema: la línea del electrocardiograma cruza una vez. */
+@keyframes dock-ecg {
+  0% {
+    background-position: 100% 0;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  60% {
+    background-position: 0 0;
+    opacity: 1;
+  }
+  70%,
+  100% {
+    background-position: 0 0;
+    opacity: 0;
+  }
+}
+
+/* ── Animaciones del localizador, sin cambios ─────────────────────────────────
+   Copiadas tal cual de localizador/frontend/src/styles/localizador.css
+   (02/12/2026), para que las secciones que comparten los dos módulos se
+   muevan igual. */
+@keyframes dock-flota {
+  from {
+    transform: translateZ(0) rotateX(8deg) rotateY(-16deg);
+  }
+  to {
+    transform: translateZ(8px) rotateX(-8deg) rotateY(16deg);
+  }
+}
+@keyframes dock-brillo {
+  50% {
+    box-shadow:
+      inset 0 0 0 1px rgb(0 210 255 / 0.9),
+      0 0 26px rgb(0 210 255 / 0.7);
+  }
+}
+/* Localizar (Explorar): la Tierra gira sobre su eje, siempre hacia el mismo lado. */
+@keyframes dock-globo {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+/* Localizar (Explorar): el anillo, acostado, da vueltas sobre sí mismo. */
+@keyframes dock-orbita {
+  from {
+    transform: rotateX(68deg) rotateZ(0);
+  }
+  to {
+    transform: rotateX(68deg) rotateZ(360deg);
+  }
+}
+/* El pulso (Automáticas en el localizador; Envíos aquí): sale al 56 %, justo
+   cuando cae la última hoja o aterriza el avión. */
+@keyframes dock-pulso {
+  0%,
+  52% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  56% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(var(--dock-pulso));
+    opacity: 0;
+  }
+}
+/* Accesos: se voltea a un lado y al otro, como quien muestra su gafete, y
+   al final se acerca un poco: identificación aceptada. */
+@keyframes dock-gafete {
+  0% {
+    transform: rotateY(0);
+  }
+  25% {
+    transform: rotateY(-35deg) rotateX(8deg);
+  }
+  55% {
+    transform: rotateY(35deg) rotateX(8deg);
+  }
+  75% {
+    transform: rotateY(0) translateZ(8px) scale(1.15);
+  }
+  100% {
+    transform: rotateY(0);
+  }
+}
+/* Accesos: la línea de luz baja y sube una vez mientras el gafete gira. */
+@keyframes dock-escaneo {
+  0% {
+    background-position: 0 100%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  40% {
+    background-position: 0 0;
+  }
+  70% {
+    background-position: 0 100%;
+    opacity: 1;
+  }
+  80%,
+  100% {
+    background-position: 0 100%;
+    opacity: 0;
+  }
+}
+/* Casos: el expediente se echa para atrás como al abrir la carpeta, sus
+   hojas se asoman (un vaivén corto) y se cierra con un pequeño golpe. */
+@keyframes dock-expediente {
+  0% {
+    transform: rotateX(0);
+  }
+  25% {
+    transform: rotateX(42deg) translateY(-2px);
+  }
+  38% {
+    transform: rotateX(42deg) translateY(-2px) rotateZ(-8deg);
+  }
+  51% {
+    transform: rotateX(42deg) translateY(-2px) rotateZ(8deg);
+  }
+  64% {
+    transform: rotateX(42deg) translateY(-2px) rotateZ(0);
+  }
+  80% {
+    transform: rotateX(0) scale(1.12);
+  }
+  100% {
+    transform: rotateX(0) scale(1);
+  }
+}
+/* Casos: el punto de luz da una vuelta al ícono y se apaga al llegar. */
+@keyframes dock-ruta {
+  0% {
+    transform: rotate(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0;
+  }
+}
+/* Historial: se recuesta como una carátula, da una vuelta hacia atrás con
+   un pequeño rebote y se vuelve a parar. */
+@keyframes dock-rebobina {
+  0% {
+    transform: rotateX(0) rotateZ(0);
+  }
+  20% {
+    transform: rotateX(40deg) rotateZ(0);
+  }
+  75% {
+    transform: rotateX(40deg) rotateZ(-380deg);
+  }
+  85% {
+    transform: rotateX(40deg) rotateZ(-360deg);
+  }
+  100% {
+    transform: rotateX(0) rotateZ(-360deg);
+  }
+}
+/* Historial: la manecilla de luz barre contra el reloj. */
+@keyframes dock-barrido {
+  from {
+    transform: rotate(0);
+    opacity: 0.9;
+  }
+  to {
+    transform: rotate(-360deg);
+    opacity: 0.9;
+  }
+}
+/* Salir: se hunde hacia el fondo, desaparece y vuelve a entrar. */
+@keyframes dock-salir {
+  0%,
+  10% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  45% {
+    transform: translate3d(10px, 0, -40px);
+    opacity: 0;
+  }
+  46% {
+    transform: translate3d(-10px, 0, -40px);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}

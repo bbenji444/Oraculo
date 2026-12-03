@@ -30,6 +30,8 @@
 @import './hud.css' layer(components);
 /* El diseño «Centro de mando» (?mando), con las mismas piezas. */
 @import './mando.css' layer(components);
+/* El movimiento en 3D de los íconos del menú de secciones (02/12/2026). */
+@import './dock.css' layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));
 

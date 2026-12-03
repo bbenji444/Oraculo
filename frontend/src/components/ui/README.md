@@ -11,7 +11,7 @@ Son las piezas visuales que comparten todas las pantallas del monitor. Los estil
 | `HudSelect`      | Todos los menús desplegables (en lugar de `<select>`)                          | La lista se despliega, la opción activa se ilumina y la elegida lleva palomita |
 | `HudDatePicker`  | Fechas (en lugar de `<input type="date">`)                                     | Los días se iluminan; el elegido brilla y el mes cambia deslizándose           |
 | `HudSwitch`      | Encender o apagar (fuentes)                                                    | La perilla viaja y se enciende en cian                                         |
-| `HudDock`        | Menú de secciones: barra vertical a la izquierda (fila en celular)             | La sección elegida se ilumina con anillo y brillo cian                         |
+| `HudDock`        | Menú de secciones: barra vertical a la izquierda (fila en celular)             | Cada ícono se mueve en 3D según su sección (`dock.css`); la elegida, en bucle  |
 | `HudTabs`        | Pestañas en fila (ya no se usan desde el 17/11/2026; quedan por si se regresa) | Una barra de luz sigue al mouse; los nombres se descifran                      |
 | `CountUp`        | Cifras                                                                         | Corren hasta su valor al aparecer o cambiar                                    |
 | `DecodeText`     | Títulos                                                                        | Se descifran letra por letra                                                   |
