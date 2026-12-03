@@ -193,6 +193,22 @@ describe('store de Explorar', () => {
     useExplorerStore.getState().setPanelOpen(true);
   });
 
+  it('la Tierra arranca de día (Benji, 02/12/2026)', () => {
+    expect(initial.earth).toBe('day');
+  });
+
+  it('quien la tenía guardada de noche la ve de día una vez, y conserva lo demás', async () => {
+    const { migrate, version } = useExplorerStore.persist.getOptions();
+    const saved = { earth: 'night', lastCaseId: 'c1', regionId: 272, range: { kind: '30' } };
+
+    const migrated = await migrate?.(saved, 0);
+
+    expect(version).toBe(1);
+    expect(migrated).toEqual({ ...saved, earth: 'day' });
+    // Ya guardado con la versión nueva: su elección de noche se respeta.
+    expect(await migrate?.({ earth: 'night' }, 1)).toEqual({ earth: 'night' });
+  });
+
   it('recuerda la búsqueda abierta para volver a ella', () => {
     useExplorerStore.getState().openSearch('b01afb0d-0000-4000-8000-000000000001');
 

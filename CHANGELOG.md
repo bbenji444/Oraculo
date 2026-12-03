@@ -23,6 +23,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- **La Tierra arranca de día (02/12/2026).** Benji: «que por defecto esté el color de día», como el localizador. Quien la tenía guardada de noche la ve de día una vez; luego «Ver de noche» la cambia y se recuerda.
+
 - **Países, estados y municipios en el dorado tenue del localizador (02/12/2026).** Benji: «homologa el color dorado clarito de los estados y localidades». Antes eran gris, azul y violeta; ahora los tres llevan `#e3c779`, con los rellenos y contornos más tenues, igual que el localizador. Las localidades siguen en ámbar.
 
 - **Sin entrada con contraseña: solo por Oráculo con la llave de API (20/11/2026, ADR-0121).** Benji: «quiero que quites la opción de la contraseña… solamente se van a comunicar los módulos mediante esta API».
