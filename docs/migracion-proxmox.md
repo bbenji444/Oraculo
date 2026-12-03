@@ -77,6 +77,8 @@ bash scripts/dev/servicios.sh adoptar
 
 Deja una marca para que `make down` no detenga nada, reinicia el servicio (`up` encuentra todo corriendo y solo arranca el vigilante, ya dentro) y le pide un relevo al vigilante. Si nadie lo corre, lo hace la siguiente actualización.
 
+**Verificado el 03/12/2026** con un bucle `curl` cada 0.5 s a `/api/v1/health` y a `/` por nginx, dejando que el temporizador aplicara la actualización (no a mano). La primera, que además adoptó la API, el worker y el reloj arrancados a mano por SSH: 0 respuestas distintas de 200 en 604 peticiones (19:33 a 19:37 UTC); el traspaso tardó 3 s y el relevo 11 s.
+
 **Al reiniciar la VM** no hay que hacer nada: el servicio corre `make up` y deja la API, el worker, el reloj y el vigilante dentro de `monitor-noticias`; el temporizador empieza a revisar 5 minutos después.
 
 **`make instalar-servicio` ya no hace falta para esto.** Cuando Benji lo corra (pide contraseña, lo escribe él), instala el `ExecReload` del servicio, el permiso `systemctl reload monitor-noticias` (la segunda opción si el vigilante no corre) y un límite de arranque de 600 s en lugar de 300. No cambia nada más.
