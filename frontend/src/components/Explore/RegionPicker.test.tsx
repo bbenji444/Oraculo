@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Selector de región: «Todo México» queda elegido de verdad (Benji,
- * 09/11/2026) y «Todo el mundo» busca sin país (ADR-0112).
+ * Selector de región: «Todo el mundo» busca sin país (ADR-0112) y «México»
+ * regresa al país. El alcance por defecto ya no lo elige él (useWorldScope).
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,14 +46,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('RegionPicker', () => {
-  it('sin región elegida, deja elegido Todo México para poder barrer', async () => {
-    expect(useExplorerStore.getState().regionId).toBeNull();
-
+  it('ya no elige México por su cuenta: el alcance por defecto lo pone useWorldScope', async () => {
     render(<RegionPicker />);
 
+    // Si todavía eligiera México, lo haría en el efecto tras el primer render.
     await waitFor(() => {
-      expect(useExplorerStore.getState().regionId).toBe(MEXICO_ID);
+      screen.getByRole('button', { name: 'Todo el mundo' });
     });
+    expect(useExplorerStore.getState().regionId).toBeNull();
   });
 
   it('no cambia una región que ya estaba elegida', () => {

@@ -755,7 +755,7 @@ Errores con formato uniforme: `{ "error": { "code": "...", "message": "...", "de
 
 ### 14.3 Panel de búsqueda
 
-- Región seleccionada.
+- Región seleccionada. Arriba, el alcance «México · Todo el mundo» (ADR-0112). Al cargar o recargar la página el alcance queda en **«Todo el mundo»**, aunque se hubiera guardado otra región, y el globo muestra la Tierra completa girando (Benji, 02/12/2026). Si había una búsqueda abierta, se sigue viendo igual (el globo encuadra su región); la siguiente «Nueva consulta» ya empieza en «Todo el mundo». Conceptos, fechas y fuentes sí se recuerdan.
 - Conceptos (chips multiselección, solo activos). «+ Nuevo concepto» (junto a los conceptos en el diseño clásico, al pie de «¿Qué rastrear?» en el Centro de mando) abre el mismo formulario de dos pasos en una ventana y deja elegido el concepto al guardarlo (solo superusuarios).
 - Rango de fechas: hoy, 7 días, 30 días o personalizado.
 - Estimación ("3 consultas · ~1 crédito").

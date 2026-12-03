@@ -23,6 +23,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Cambiado
 
+- **Al recargar la pestaña, el alcance queda en «Todo el mundo» (02/12/2026).** Benji: «al actualizar la pestaña en el monitor, debe de ponerse en automático todo el mundo». Antes volvía la región de la visita anterior (se guardaba en el navegador) o se elegía México sola. Ahora la región guardada no manda: el monitor elige «Todo el mundo» y el globo queda con la Tierra completa girando, sin cortar la entrada. Una búsqueda abierta se sigue viendo igual, con su región; la siguiente «Nueva consulta» ya empieza en el mundo. Conceptos, fechas y fuentes se siguen recordando.
+
 - **Los íconos del menú de la izquierda se mueven según lo que hace cada sección (02/12/2026).** Benji: «que los iconos hagan algo acorde a lo que representan», como en el localizador. Casos, Historial, Accesos y Salir llevan exactamente las animaciones del localizador, y Explorar la de su globo (gira con su órbita). Las propias del monitor: Conceptos (la etiqueta se mece y la cruza un destello), Envíos (el avión despega, regresa y al aterrizar sale un pulso) y Estado (late dos veces y lo cruza una línea de electrocardiograma). Con ratón se animan al pasar encima; en el celular y la tableta, la sección elegida en bucle. Con «Reducir movimiento» no se mueve nada.
 
 - **El globo abre mucho más cerca, como el localizador (02/12/2026).** Benji: «que, al igual que el localizador, tenga un zoom mucho mayor al abrir el monitor». En la computadora el globo mide 2.6 veces el alto libre (antes cabía entero); en el celular de pie, 1.2 veces el ancho, para que se siga viendo redondo. El zoom no pasa de 3.4: no salen los nombres del mapa y el giro no se frena.

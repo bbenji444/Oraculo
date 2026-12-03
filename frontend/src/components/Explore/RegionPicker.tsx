@@ -8,15 +8,15 @@
  * Todo escribe en el store (`selectRegion`), igual que el clic en el globo:
  * mapa y filtros nunca se desincronizan.
  *
- * Sin región elegida, queda elegido «Todo México» de verdad. Antes el menú
- * solo lo mostraba como texto de ayuda: parecía elegido, la consulta no
- * dejaba barrer y volver a elegirlo no hacía nada porque el menú ya lo
- * mostraba (Benji, 09/11/2026).
+ * Sin región elegida no se queda vacío: useWorldScope (en Explorar) elige
+ * «Todo el mundo» de verdad, también al recargar la página (Benji,
+ * 02/12/2026). Antes aquí se elegía «Todo México» (09/11/2026), y solo con
+ * este selector a la vista.
  *
  * Arriba, «México · Todo el mundo» (ADR-0112): con «Todo el mundo» se busca
  * en español sin país y no hay estados ni municipios que elegir.
  */
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useChildRegions, useRegionDetail, useRegionsByLevel } from '../../hooks/useRegions';
 import { MAX_FILTER_OPTIONS } from '../../services/regions';
@@ -81,10 +81,6 @@ export function RegionPicker() {
   const shownLocalities = localities?.filter((l) =>
     l.name.toLowerCase().includes(localityFilter.trim().toLowerCase()),
   );
-
-  useEffect(() => {
-    if (regionId === null && mexicoId !== null) selectRegion(mexicoId);
-  }, [regionId, mexicoId, selectRegion]);
 
   return (
     <div className="space-y-3">
