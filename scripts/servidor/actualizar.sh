@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Actualiza el monitor en el servidor con lo último de GitHub (rama develop).
+# Actualiza el monitor en el servidor con lo último de GitHub (rama develop),
+# sin dejarlo sin servicio.
 #
 # Quién lo usa: el temporizador de systemd monitor-noticias-actualizar, cada
 # 5 minutos (lo instala `make instalar-servicio`). También se puede correr a
@@ -9,13 +10,22 @@
 #   1. espera si hay una corrida o búsqueda en marcha (no la corta);
 #   2. baja el código (git merge --ff-only, nunca reescribe nada);
 #   3. instala dependencias si cambiaron (uv.lock, package-lock.json);
-#   4. compila la pantalla en una carpeta aparte y la cambia de golpe, para
-#      que nunca quede sin página;
-#   5. aplica migraciones y reinicia el monitor;
-#   6. revisa /health. Si falla, regresa al código anterior y reinicia.
+#   4. compila la pantalla en su propia carpeta (frontend/dist.versiones/),
+#      sin tocar la que se está sirviendo;
+#   5. aplica migraciones;
+#   6. releva la API y el worker sin cortar (servicios.sh relevo: la nueva
+#      arranca en el otro puerto y nginx cambia con un reload cuando /health
+#      ya da 200);
+#   7. publica la pantalla nueva cambiando el enlace frontend/dist de golpe.
+# Antes (hasta el 03/12/2026) reiniciaba todo con systemctl y nginx daba 502
+# durante ~1.5 min en cada actualización.
+#
+# Si algo falla antes del relevo, o la versión nueva no responde, nginx nunca
+# deja de mandar a la anterior: se regresa el código y se reporta el error.
 #
 # Qué NO hace: no instala programas del sistema (eso pide contraseña:
-# make bootstrap) ni deshace migraciones al regresar.
+# make bootstrap), no deshace migraciones al regresar ni reinicia nginx,
+# PostgreSQL o Redis.
 
 set -euo pipefail
 
@@ -27,16 +37,19 @@ source "$(dirname "${BASH_SOURCE[0]}")/../dev/comun.sh"
 readonly DEFAULT_BRANCH="develop"
 readonly STATE_DIR="${XDG_STATE_HOME:-${HOME}/.local/state}/monitor-noticias"
 readonly LOCK_FILE="${STATE_DIR}/actualizar.lock"
-readonly HEALTH_URL="http://127.0.0.1:8000/api/v1/health"
-# Tras reiniciar, la API y el worker tardan en cargar (servicios.sh espera
-# hasta 90 s a cada uno); se da margen para el arranque completo.
-readonly HEALTH_TIMEOUT_SECONDS=180
+# Se revisa a través de nginx: es lo que ve Oráculo.
+readonly HEALTH_URL="http://127.0.0.1:8080/api/v1/health"
+readonly FRONTEND_DIR="${ROOT_DIR}/frontend"
+# Cada compilación vive en su carpeta; frontend/dist es un enlace a la activa.
+readonly VERSIONES_DIR="${FRONTEND_DIR}/dist.versiones"
+# Se guardan la activa y la anterior (para regresar a mano si hiciera falta).
+readonly VERSIONES_A_GUARDAR=2
 
 marca() { printf '[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 
 corrida_en_marcha() {
   # Una búsqueda en cola o corriendo (manual o automática) se cortaría al
-  # reiniciar el worker: se deja para la siguiente revisión.
+  # relevar el worker: se deja para la siguiente revisión.
   local n
   n="$(PGPASSWORD="${POSTGRES_PASSWORD}" psql -X -qtA -h "${POSTGRES_HOST}" -p "${POSTGRES_PORT}" \
     -U "${POSTGRES_USER}" -d "${POSTGRES_DB}" \
@@ -44,24 +57,39 @@ corrida_en_marcha() {
   [[ "${n}" != "0" ]]
 }
 
-monitor_sano() {
-  local i
-  for ((i = 0; i < HEALTH_TIMEOUT_SECONDS / 5; i++)); do
-    if curl -fsS --max-time 10 "${HEALTH_URL}" 2>/dev/null | grep -q '"status": *"ok"'; then
-      return 0
-    fi
-    sleep 5
-  done
-  return 1
+compilar_frontend() {
+  # Compila en una carpeta nueva; la que sirve nginx no se toca hasta
+  # publicar_frontend.
+  local destino="$1"
+  rm -rf "${destino}"
+  mkdir -p "${VERSIONES_DIR}"
+  (cd "${FRONTEND_DIR}" && npm run build -- --outDir "${destino}" --emptyOutDir >/dev/null) || return 1
+  # Quien ya tiene la pantalla abierta pide los archivos con hash de la
+  # versión anterior (al cambiar de sección se cargan por partes): se copian
+  # sin pisar los nuevos para que no le den 404.
+  if [[ -d "${FRONTEND_DIR}/dist/assets" ]]; then
+    cp -rn "${FRONTEND_DIR}/dist/assets/." "${destino}/assets/" 2>/dev/null || true
+  fi
 }
 
-compilar_frontend() {
-  # Se compila en dist.nuevo y luego se cambia por dist: nginx nunca ve la
-  # carpeta a medias.
-  (cd "${ROOT_DIR}/frontend" && npm run build -- --outDir dist.nuevo --emptyOutDir >/dev/null)
-  rm -rf "${ROOT_DIR}/frontend/dist.viejo"
-  [[ -d "${ROOT_DIR}/frontend/dist" ]] && mv "${ROOT_DIR}/frontend/dist" "${ROOT_DIR}/frontend/dist.viejo"
-  mv "${ROOT_DIR}/frontend/dist.nuevo" "${ROOT_DIR}/frontend/dist"
+publicar_frontend() {
+  # Cambia frontend/dist al enlace nuevo con un rename (atómico): nginx ve la
+  # carpeta vieja o la nueva, nunca una a medias ni ninguna.
+  local destino="$1" tmp="${FRONTEND_DIR}/dist.enlace-nuevo"
+  ln -sfn "dist.versiones/$(basename "${destino}")" "${tmp}"
+  if [[ -d "${FRONTEND_DIR}/dist" && ! -L "${FRONTEND_DIR}/dist" ]]; then
+    # Solo la primera vez: dist era una carpeta y un rename no puede pisarla.
+    rm -rf "${FRONTEND_DIR}/dist.viejo"
+    mv "${FRONTEND_DIR}/dist" "${FRONTEND_DIR}/dist.viejo"
+  fi
+  mv -T "${tmp}" "${FRONTEND_DIR}/dist"
+  # Restos del esquema anterior y versiones viejas.
+  rm -rf "${FRONTEND_DIR}/dist.nuevo"
+  [[ -L "${FRONTEND_DIR}/dist" ]] && rm -rf "${FRONTEND_DIR}/dist.viejo"
+  local viejas
+  viejas="$(ls -1t "${VERSIONES_DIR}" | tail -n +$((VERSIONES_A_GUARDAR + 1)))"
+  local v
+  for v in ${viejas}; do rm -rf "${VERSIONES_DIR:?}/${v}"; done
 }
 
 main() {
@@ -87,35 +115,51 @@ main() {
   git merge -q --ff-only "origin/${branch}"
   local cambios
   cambios="$(git diff --name-only "${viejo}" "${nuevo}")"
+  local frontend_nuevo=""
+  grep -q '^frontend/' <<<"${cambios}" && frontend_nuevo="${VERSIONES_DIR}/${nuevo:0:12}"
 
+  # Si algo falla antes de que nginx cambie, la versión anterior sigue
+  # atendiendo: se regresa el código para que la siguiente revisión lo
+  # vuelva a intentar en vez de quedarse a medias.
+  if ! preparar "${cambios}" "${frontend_nuevo}" || ! bash scripts/dev/servicios.sh relevo; then
+    marca "ERROR: la versión ${nuevo:0:7} no quedó lista; sigue atendiendo ${viejo:0:7} (nginx no cambió)."
+    git reset -q --hard "${viejo}"
+    if grep -q '^backend/uv.lock$' <<<"${cambios}"; then
+      (cd backend && "${UV_BIN}" sync --frozen --quiet) || true
+    fi
+    [[ -z "${frontend_nuevo}" ]] || rm -rf "${frontend_nuevo}"
+    exit 1
+  fi
+
+  if [[ -n "${frontend_nuevo}" ]]; then
+    publicar_frontend "${frontend_nuevo}"
+    marca "Pantalla nueva publicada"
+  fi
+
+  if curl -fsS --max-time 10 "${HEALTH_URL}" 2>/dev/null | grep -q '"status": *"ok"'; then
+    marca "Listo: el monitor corre ${nuevo:0:7}, sin cortar el servicio."
+  else
+    marca "AVISO: corre ${nuevo:0:7}, pero /health por nginx no dio ok; revisar make status."
+  fi
+}
+
+# Dependencias, pantalla y migraciones: todo lo que se hace antes del relevo,
+# con la versión anterior todavía atendiendo.
+preparar() {
+  local cambios="$1" frontend_nuevo="$2"
   if grep -q '^backend/uv.lock$' <<<"${cambios}"; then
     marca "Dependencias de Python nuevas"
-    (cd backend && "${UV_BIN}" sync --frozen --quiet)
+    (cd backend && "${UV_BIN}" sync --frozen --quiet) || return 1
   fi
   if grep -q '^frontend/package-lock.json$' <<<"${cambios}"; then
     marca "Dependencias del frontend nuevas"
-    (cd frontend && npm ci --no-fund --no-audit --silent)
+    (cd frontend && npm ci --no-fund --no-audit --silent) || return 1
   fi
-  if grep -q '^frontend/' <<<"${cambios}"; then
+  if [[ -n "${frontend_nuevo}" ]]; then
     marca "Compilando la pantalla"
-    compilar_frontend
+    compilar_frontend "${frontend_nuevo}" || return 1
   fi
-  (cd backend && "${UV_BIN}" run --frozen alembic upgrade head >/dev/null)
-  sudo -n /usr/bin/systemctl restart monitor-noticias
-
-  if monitor_sano; then
-    marca "Listo: el monitor corre ${nuevo:0:7}."
-    return
-  fi
-
-  marca "ERROR: /health no respondió tras actualizar. Se regresa a ${viejo:0:7}."
-  git reset -q --hard "${viejo}"
-  if grep -q '^frontend/' <<<"${cambios}" && [[ -d frontend/dist.viejo ]]; then
-    rm -rf frontend/dist && mv frontend/dist.viejo frontend/dist
-  fi
-  sudo -n /usr/bin/systemctl restart monitor-noticias
-  monitor_sano && marca "Regresó a ${viejo:0:7} y responde." || marca "ERROR: tampoco responde ${viejo:0:7}; revisar a mano."
-  exit 1
+  (cd backend && "${UV_BIN}" run --frozen alembic upgrade head >/dev/null) || return 1
 }
 
 main "$@"

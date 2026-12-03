@@ -19,7 +19,8 @@ coverage.xml
 
 # Node / frontend
 node_modules/
-frontend/dist/
+# Sin diagonal final: en la VM frontend/dist es un enlace, no una carpeta.
+frontend/dist
 frontend/coverage/
 *.tsbuildinfo
 
@@ -41,6 +42,8 @@ geodata/output/
 Thumbs.db
 desktop.ini
 .DS_Store
-# Compilaciones temporales de la actualización automática en la VM (scripts/servidor/actualizar.sh).
+# Compilaciones de la actualización automática en la VM (scripts/servidor/actualizar.sh).
+frontend/dist.versiones/
+frontend/dist.enlace-nuevo
 frontend/dist.nuevo/
 frontend/dist.viejo/
