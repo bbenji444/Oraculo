@@ -325,6 +325,23 @@ cmd_down() {
 # Si la nueva no responde, la apaga y termina con error SIN tocar nginx: la
 # versión anterior sigue atendiendo. PostgreSQL y Redis no se tocan.
 cmd_relevo() {
+  # Dentro de otro servicio de systemd (el temporizador de actualizar.sh), lo
+  # que se arranque aquí muere cuando ese servicio termina: systemd mata todo
+  # su grupo de procesos (pasó el 03/12/2026: 13 s de 502 tras el primer
+  # relevo). Se le pide a monitor-noticias que releve él mismo (ExecReload),
+  # para que la API y el worker nuevos queden dentro de su servicio.
+  if grep -qE '\.service$' /proc/self/cgroup 2>/dev/null \
+    && ! grep -qE '/monitor-noticias\.service$' /proc/self/cgroup; then
+    if systemctl show -p ExecReload monitor-noticias 2>/dev/null | grep -q 'relevo' \
+      && sudo -n -l 2>/dev/null | grep -q 'systemctl reload monitor-noticias'; then
+      paso "Relevo sin corte dentro de monitor-noticias (systemctl reload)"
+      exec sudo -n /usr/bin/systemctl reload monitor-noticias
+    fi
+    # Servidor instalado antes de este cambio: falta `make instalar-servicio`
+    # (pide contraseña). Mientras, el reinicio completo de antes (con corte).
+    aviso "Falta 'make instalar-servicio' para relevar sin corte: se reinicia todo el monitor."
+    exec sudo -n /usr/bin/systemctl restart monitor-noticias
+  fi
   cargar_env >/dev/null
   revisar_candado
   revisar_gateway

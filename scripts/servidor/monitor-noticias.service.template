@@ -23,9 +23,15 @@ User=__USER__
 WorkingDirectory=__PROJECT_ROOT__
 ExecStart=/usr/bin/bash __PROJECT_ROOT__/scripts/dev/servicios.sh up
 ExecStop=/usr/bin/bash __PROJECT_ROOT__/scripts/dev/servicios.sh down
+# `systemctl reload` = cambiar la API y el worker por los del código actual
+# sin cortar (servicios.sh relevo). Lo pide scripts/servidor/actualizar.sh:
+# así los procesos nuevos quedan dentro de este servicio y no en el del
+# temporizador, que systemd limpia al terminar.
+ExecReload=/usr/bin/bash __PROJECT_ROOT__/scripts/dev/servicios.sh relevo
 # Tras encender, la API y el worker tardan en cargar (servicios.sh espera
-# hasta 90 s a cada uno).
-TimeoutStartSec=300
+# hasta 90 s a cada uno). El relevo espera hasta 240 s a la API nueva y 60 s
+# a que la vieja termine; systemd usa este mismo límite para el reload.
+TimeoutStartSec=600
 
 [Install]
 WantedBy=multi-user.target

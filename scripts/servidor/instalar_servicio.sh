@@ -28,7 +28,9 @@ paso "Dejando que nginx lea la página y los mapas"
 # Se agrega www-data al grupo del usuario, que sí puede leer; la carpeta no
 # se abre a nadie más.
 como_root usermod -aG "$(id -gn)" www-data
-como_root systemctl restart nginx
+# reload basta: nginx vuelve a crear sus procesos con los grupos nuevos, sin
+# cortar las conexiones (restart solo si no estaba corriendo).
+como_root systemctl reload-or-restart nginx
 ok "www-data en el grupo $(id -gn)"
 
 paso "Instalando el servicio monitor-noticias"
