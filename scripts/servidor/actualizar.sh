@@ -13,10 +13,11 @@
 #   4. compila la pantalla en su propia carpeta (frontend/dist.versiones/),
 #      sin tocar la que se está sirviendo;
 #   5. aplica migraciones;
-#   6. releva la API y el worker sin cortar (systemctl reload monitor-noticias
-#      = servicios.sh relevo dentro del servicio; la nueva
+#   6. releva la API y el worker sin cortar (servicios.sh relevo: la nueva
 #      arranca en el otro puerto y nginx cambia con un reload cuando /health
-#      ya da 200);
+#      ya da 200). Este script corre dentro del servicio del temporizador y
+#      systemd mata lo que arranca al terminar; por eso el relevo lo hace el
+#      vigilante que vive dentro de monitor-noticias (ADR-0126);
 #   7. publica la pantalla nueva cambiando el enlace frontend/dist de golpe.
 # Antes (hasta el 03/12/2026) reiniciaba todo con systemctl y nginx daba 502
 # durante ~1.5 min en cada actualización.
@@ -133,7 +134,7 @@ main() {
     fi
     [[ -z "${frontend_nuevo}" ]] || rm -rf "${frontend_nuevo}"
     # Con el relevo nginx no cambió y la anterior sigue; solo el reinicio
-    # completo (servidor sin `make instalar-servicio`) puede haberla bajado.
+    # completo (si no había vigilante del relevo) puede haberla bajado.
     if ! curl -fsS --max-time 10 "${HEALTH_URL}" >/dev/null 2>&1; then
       marca "El monitor no responde: se reinicia con ${viejo:0:7}."
       sudo -n /usr/bin/systemctl restart monitor-noticias || marca "ERROR: tampoco arrancó; revisar a mano."

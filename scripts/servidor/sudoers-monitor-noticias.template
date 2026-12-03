@@ -5,8 +5,9 @@
 #
 # Qué permite, sin contraseña: solo lo que hacen `make up`, `make down` y
 # `make status` (PostgreSQL, Redis y nginx con `service`, y el sitio de nginx
-# del monitor) y manejar el servicio monitor-noticias (reload = actualizar
-# sin cortar, scripts/servidor/actualizar.sh). Instalar programas o
+# del monitor) y manejar el servicio monitor-noticias (restart también lo
+# usa `servicios.sh adoptar`; reload es la segunda opción de actualizar.sh
+# para relevar sin cortar si el vigilante no corre, ADR-0126). Instalar programas o
 # tocar otra cosa de la VM sigue pidiendo contraseña (decisión del 07/11/2026,
 # docs/migracion-proxmox.md).
 __USER__ ALL=(root) NOPASSWD: /usr/sbin/service postgresql *, /usr/sbin/service redis-server *, /usr/sbin/service nginx *

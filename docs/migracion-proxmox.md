@@ -56,12 +56,30 @@ make logs                                  # logs de la API, el worker y el relo
 2. Baja el código e instala las dependencias que hayan cambiado.
 3. Compila la pantalla en su propia carpeta (`frontend/dist.versiones/`), sin tocar la que se sirve.
 4. Migra.
-5. **Releva sin cortar** (`sudo systemctl reload monitor-noticias`, que corre `scripts/dev/servicios.sh relevo` dentro del servicio): arranca la API nueva en el otro puerto (8000 u 8001) y un worker nuevo junto al viejo; cuando `/health` de la nueva da 200, reescribe el sitio de nginx con ese puerto y hace `reload` (nginx no se apaga), luego apaga la API y el worker viejos y reinicia el reloj. El puerto activo queda en `~/.local/state/monitor-noticias/api.port`.
+5. **Releva sin cortar** (`scripts/dev/servicios.sh relevo`, que hace el vigilante dentro del servicio; ver abajo): arranca la API nueva en el otro puerto (8000 u 8001) y un worker nuevo junto al viejo; cuando `/health` de la nueva da 200, reescribe el sitio de nginx con ese puerto y hace `reload` (nginx no se apaga), luego apaga la API y el worker viejos y reinicia el reloj. El puerto activo queda en `~/.local/state/monitor-noticias/api.port`.
 6. Cambia el enlace `frontend/dist` a la pantalla nueva de golpe (un rename).
 
 Si algo falla antes del paso 5, o la versión nueva no responde, nginx sigue mandando a la anterior: el script regresa el código, lo reporta en el journal y lo vuelve a intentar en la siguiente revisión. Hasta el 03/12/2026 se hacía `systemctl restart monitor-noticias`, que bajaba todo y dejaba ~1.5 min de error 502 en Oráculo; ese reinicio completo ahora solo ocurre al encender o apagar la VM.
 
-**Una vez, tras el 03/12/2026:** correr `make instalar-servicio` en la VM (pide contraseña). Instala el `ExecReload` del servicio y el permiso `systemctl reload monitor-noticias`. El relevo tiene que correr dentro de `monitor-noticias`: si lo arranca el temporizador, systemd mata la API nueva cuando termina la actualización (pasó el 03/12/2026). Mientras falte ese paso, la actualización usa el reinicio completo de antes y lo avisa en el journal.
+### El vigilante del relevo (03/12/2026, ADR-0126)
+
+**El problema.** El temporizador corre `actualizar.sh` dentro de su propio servicio, y al terminar un servicio systemd mata todo lo que arrancó. Si el temporizador arrancaba la API nueva, moría en cuanto acababa la actualización: 13 s de 502 el 03/12/2026. Sacar esos procesos del servicio o pedir `systemctl reload` necesita permisos que solo da `make instalar-servicio`, que pide contraseña.
+
+**La solución, sin contraseña.** `make up`, que el servicio `monitor-noticias` corre al encender, deja junto a la API un proceso pequeño: el vigilante (`vigilante.pid` y `vigilante.log` en `~/.local/state/monitor-noticias/`). `actualizar.sh` le deja un pedido (`relevo.pedido`) y espera su respuesta; el vigilante corre el relevo y la API, el worker y el reloj nuevos nacen dentro de `monitor-noticias`, igual que al encender. Es como un repartidor que no puede quedarse en el edificio: le deja el encargo al encargado que vive ahí. Lo que imprimió el relevo sale en el journal de la actualización.
+
+Si el vigilante no corre, la actualización intenta, en orden: `sudo systemctl reload monitor-noticias` (solo si ya se corrió el `make instalar-servicio` de este cambio); si la API se arrancó a mano por SSH, **adoptarla** sin cortar (abajo); y si nada de eso, el reinicio completo de antes (con corte), que deja otra vez el vigilante. El journal dice cuál usó.
+
+**Quién maneja cada proceso.** `make status` agrega a la API, el worker, el reloj y el vigilante `en monitor-noticias.service` (los maneja el servicio) o `en session-N.scope` (se arrancaron a mano por SSH: siguen vivos al salir, pero no se apagan ni se prenden con el servicio). Para pasarlos al servicio sin cortar:
+
+```bash
+bash scripts/dev/servicios.sh adoptar
+```
+
+Deja una marca para que `make down` no detenga nada, reinicia el servicio (`up` encuentra todo corriendo y solo arranca el vigilante, ya dentro) y le pide un relevo al vigilante. Si nadie lo corre, lo hace la siguiente actualización.
+
+**Al reiniciar la VM** no hay que hacer nada: el servicio corre `make up` y deja la API, el worker, el reloj y el vigilante dentro de `monitor-noticias`; el temporizador empieza a revisar 5 minutos después.
+
+**`make instalar-servicio` ya no hace falta para esto.** Cuando Benji lo corra (pide contraseña, lo escribe él), instala el `ExecReload` del servicio, el permiso `systemctl reload monitor-noticias` (la segunda opción si el vigilante no corre) y un límite de arranque de 600 s en lugar de 300. No cambia nada más.
 
 Para ver qué hizo:
 
