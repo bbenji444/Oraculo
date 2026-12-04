@@ -217,6 +217,8 @@ export function ExplorePage({ active = true }: ExplorePageProps) {
           insetRight={insets.right}
           insetBottom={insets.bottom}
           clearHeader={mando}
+          scanning={search !== undefined && !finished}
+          wallOpen={inWall}
         />
       </GraphicsBoundary>
       {mando && !inWall && (

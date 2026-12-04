@@ -27,6 +27,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 ### Agregado
 
 - **Destello en los botones principales (04/12/2026).** Traído del localizador: cada 7 s una franja de luz cruza los botones de acción, los normales y los controles segmentados (no los compactos, secundarios, de peligro ni deshabilitados). Con «reducir movimiento» del sistema no se anima.
+- **Satélites alrededor del globo (04/12/2026).** Traídos del localizador: veinticuatro satélites oscuros dan vueltas a la Tierra en la vista general de Explorar, siguen al globo al girar y se esconden detrás del borde. Se apartan al buscar (queda el radar), con una nota elegida o con el muro de un caso, y se apagan solos al acercar la cámara. Con «Sin animación» se quedan quietos.
 
 ### Cambiado
 
