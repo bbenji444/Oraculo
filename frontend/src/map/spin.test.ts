@@ -21,16 +21,16 @@ afterEach(() => {
 });
 
 describe('spinDegrees', () => {
-  it('a zoom de globo avanza 4° por segundo: una vuelta en 90 s', () => {
-    expect(spinDegrees(1.8)).toBeCloseTo(4);
-    expect(spinDegrees(1.8, SPIN_STEP_MS / 2)).toBeCloseTo(2);
+  it('a zoom de globo avanza 12° por segundo: una vuelta en 30 s', () => {
+    expect(spinDegrees(1.8)).toBeCloseTo(12);
+    expect(spinDegrees(1.8, SPIN_STEP_MS / 2)).toBeCloseTo(6);
   });
 
   it('se frena poco a poco al acercarse y se detiene en el zoom máximo', () => {
     const middle = (SLOW_SPIN_ZOOM + MAX_SPIN_ZOOM) / 2;
 
-    expect(spinDegrees(SLOW_SPIN_ZOOM)).toBeCloseTo(4);
-    expect(spinDegrees(middle)).toBeCloseTo(2);
+    expect(spinDegrees(SLOW_SPIN_ZOOM)).toBeCloseTo(12);
+    expect(spinDegrees(middle)).toBeCloseTo(6);
     expect(spinDegrees(MAX_SPIN_ZOOM)).toBe(0);
     expect(spinDegrees(8)).toBe(0);
   });
@@ -80,7 +80,16 @@ describe('spinBoost', () => {
   it('mientras busca en el mundo, el globo gira más rápido', () => {
     expect(spinBoost(false)).toBe(1);
     expect(spinBoost(true)).toBe(SEARCH_SPIN_BOOST);
-    // Con «movimiento lento» (×0.6) da una vuelta en menos de un minuto.
-    expect(90 / (0.6 * SEARCH_SPIN_BOOST)).toBeLessThan(60);
+    // Con «movimiento lento» (×0.6) da una vuelta en menos de medio minuto.
+    expect(30 / (0.6 * SEARCH_SPIN_BOOST)).toBeLessThan(30);
+  });
+});
+
+describe('paso del giro a toda velocidad', () => {
+  it('avanza menos de media vuelta aun en el peor caso (para no girar al revés)', () => {
+    // «Rápida» multiplica el giro ×1.6 (map/motion.ts) y la búsqueda en el mundo ×2.
+    const fastestPreset = 1.6;
+    const worst = spinDegrees(1.8, SPIN_CRUISE_STEP_MS) * fastestPreset * SEARCH_SPIN_BOOST;
+    expect(worst).toBeLessThan(180);
   });
 });

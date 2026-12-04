@@ -36,7 +36,7 @@ describe('duración de los vuelos', () => {
     const near = flyDurationMs(MEXICO, JALISCO, 'region', 'normal');
     const far = flyDurationMs(MEXICO, { lng: 2, lat: 41, zoom: 7 }, 'region', 'normal');
 
-    expect(near).toBe(2675);
+    expect(near).toBe(1766);
     expect(far).toBeGreaterThan(near);
     expect(flyDurationMs(MEXICO, MEXICO, 'region', 'normal')).toBe(FLY_MIN_MS);
     expect(flyDurationMs(MEXICO, { lng: 120, lat: -30, zoom: 14 }, 'region', 'normal')).toBe(

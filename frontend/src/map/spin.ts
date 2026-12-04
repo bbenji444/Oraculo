@@ -7,8 +7,10 @@
  * `easeTo`. No toca el mapa ni el DOM.
  */
 
-// Una vuelta completa cada 90 s: se nota que gira, sin distraer al leer.
-export const SECONDS_PER_REVOLUTION = 90;
+// Una vuelta completa cada 30 s. Eran 90 s; Benji pidió el giro «mucho más
+// rápido» (04/12/2026): 3 veces más (12° por segundo a zoom de globo), con
+// la misma rampa de arranque y el mismo frenado al acercarse.
+export const SECONDS_PER_REVOLUTION = 30;
 // Cada paso es una animación de 1 s; al terminar empieza la siguiente. Así
 // se usa mientras el giro toma velocidad (la rampa), que cambia segundo a
 // segundo.
@@ -17,7 +19,11 @@ export const SPIN_STEP_MS = 1000;
 // recalcule etiquetas y teselas; con pasos de 1 s eso pasaba cada segundo y el
 // giro se sentía a tirones (Benji, 07/11/2026: «no está girando tan fluido»).
 // La velocidad por segundo es la misma; tocar el globo lo detiene igual.
-export const SPIN_CRUISE_STEP_MS = 8000;
+// Con el giro más rápido (04/12/2026) el paso baja a 4 s: cada `easeTo` debe
+// avanzar menos de media vuelta (180°), o MapLibre tomaría el camino corto y
+// el globo giraría al revés. El peor caso (movimiento «Rápida» ×1.6 y
+// búsqueda en el mundo ×2) avanza 12 × 4 × 1.6 × 2 ≈ 154° por paso.
+export const SPIN_CRUISE_STEP_MS = 4000;
 // Desde este zoom ya se ve un país de cerca: girar estorbaría.
 export const MAX_SPIN_ZOOM = 4;
 // Entre este zoom y el máximo, el giro se frena poco a poco en vez de
@@ -27,10 +33,11 @@ export const SLOW_SPIN_ZOOM = 3;
 /**
  * Mientras busca en «Todo el mundo», el globo gira este número de veces más
  * rápido (Benji, 19/11/2026: «que esté girando mientras hacemos la
- * búsqueda»). Con «movimiento lento» (×0.6) da una vuelta en 50 s, así una
- * búsqueda normal alcanza a encender los pings de todo el planeta.
+ * búsqueda»). Era ×3 con la vuelta de 90 s; con la de 30 s (04/12/2026)
+ * basta ×2: una vuelta en 15 s, y en 25 s con «movimiento lento» (×0.6), así
+ * una búsqueda normal alcanza a encender los pings de todo el planeta.
  */
-export const SEARCH_SPIN_BOOST = 3;
+export const SEARCH_SPIN_BOOST = 2;
 
 const DEGREES_PER_REVOLUTION = 360;
 const MS_PER_SECOND = 1000;
@@ -41,7 +48,7 @@ const MS_PER_SECOND = 1000;
  * @param zoom Zoom actual del mapa.
  * @param stepMs Duración del paso en milisegundos.
  * @returns Grados a desplazar hacia el oeste (0 si no debe girar).
- * @example spinDegrees(1.8) // 4
+ * @example spinDegrees(1.8) // 12
  */
 export function spinDegrees(zoom: number, stepMs: number = SPIN_STEP_MS): number {
   if (zoom >= MAX_SPIN_ZOOM) return 0;
@@ -57,7 +64,7 @@ export function spinDegrees(zoom: number, stepMs: number = SPIN_STEP_MS): number
  * @param rampMs Duración de la rampa de arranque.
  * @returns Pasos cortos durante la rampa; largos ya a velocidad constante.
  * @example spinStepMs(500, 2000) // 1000
- * @example spinStepMs(5000, 2000) // 8000
+ * @example spinStepMs(5000, 2000) // 4000
  */
 export function spinStepMs(elapsedMs: number, rampMs: number): number {
   return elapsedMs < rampMs ? SPIN_STEP_MS : SPIN_CRUISE_STEP_MS;
@@ -95,7 +102,7 @@ export const REGION_BEARING = 0;
  *
  * @param searching Si hay una búsqueda en «Todo el mundo» corriendo.
  * @returns {@link SEARCH_SPIN_BOOST} mientras busca; 1 si no.
- * @example spinBoost(true) // 3
+ * @example spinBoost(true) // 2
  */
 export function spinBoost(searching: boolean): number {
   return searching ? SEARCH_SPIN_BOOST : 1;
