@@ -40,7 +40,7 @@ La cúpula (`map/radar/dome.ts`, 11/11/2026) se pensó para una zona. Con «Mund
    - Son decorativos: van sobre el vidrio y no bajan columnas al suelo, para que no parezcan ubicaciones de notas.
 5. **La cámara no vuela ni se inclina:** nada de vuelo, nada de inclinación a 60° y nada de enderezar al final. El globo sigue en su vista general y gira dentro de la esfera.
    - **El giro está garantizado mientras busca** (revisión del 19/11/2026; Benji: «aparte esté girando mientras hacemos la búsqueda»). El radar prende el giro de siempre una vez por búsqueda, porque elegir «Mundo», tocar el globo o recargar la página lo detenían.
-   - Mientras busca, el globo gira 3 veces más rápido (`SEARCH_SPIN_BOOST`, `searchSpin` en el store): una vuelta en 50 s con «movimiento lento».
+   - Mientras busca, el globo gira más rápido (`SEARCH_SPIN_BOOST`, `searchSpin` en el store). Era ×3 con la vuelta de 90 s (una vuelta en 50 s con «movimiento lento»); desde el 04/12/2026 el giro normal da la vuelta en 30 s y el refuerzo es ×2: 15 s, o 25 s con «movimiento lento».
    - Tocar el globo lo sigue deteniendo, y con «Menos movimiento» no gira.
    - El overlay no mueve la cámara: la mueve el mismo giro de `ExploreGlobe`.
 6. **Letreros:**

@@ -10,6 +10,7 @@
  *   cascada, anillo punteado para lo ubicado solo por estado o país, latido de
  *   la nota elegida y su ficha con línea guía (se oculta si el punto queda
  *   detrás del globo).
+ * - Satélites oscuros que dan vueltas en la vista general (map/idleSatellites.ts).
  * - Velocidades del módulo `map/motion.ts` según la preferencia de la persona.
  *
  * No pide datos a la API: recibe las notas y los colores de los conceptos.
@@ -63,6 +64,11 @@ import {
 } from '../../map/newsLayers';
 import { collapseAttributionOnStart } from '../../map/attribution';
 import { smoothFlights } from '../../map/flight';
+import {
+  addIdleSatellites,
+  type IdleSatellites,
+  idleSatellitesWanted,
+} from '../../map/idleSatellites';
 import {
   articleOffset,
   auraOpacity,
@@ -132,6 +138,10 @@ interface ExploreGlobeProps {
   insetBottom?: number;
   /** Si el globo se encuadra debajo del encabezado y no detrás de él. */
   clearHeader?: boolean;
+  /** Si hay una búsqueda en curso: los satélites de la vista general se apartan. */
+  scanning?: boolean;
+  /** Si está abierto el muro de un caso (9.6): tampoco van los satélites. */
+  wallOpen?: boolean;
 }
 
 interface Insets {
@@ -354,6 +364,8 @@ export function ExploreGlobe({
   insetRight = 0,
   insetBottom = 0,
   clearHeader = false,
+  scanning = false,
+  wallOpen = false,
 }: ExploreGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
@@ -843,6 +855,51 @@ export function ExploreGlobe({
       transformStyle: keepNewsLayers,
     });
   }, [earth, ready]);
+
+  // --- Satélites de la vista general -----------------------------------------
+  // Unos satélites oscuros dan vueltas a la Tierra (map/idleSatellites.ts,
+  // traídos del localizador; Benji, 04/12/2026). Se apartan al buscar (queda
+  // el radar), con una nota elegida o con el muro de un caso, y se apagan
+  // solos al acercar la cámara. Al cambiar día/noche o el movimiento se
+  // cambian en el acto, sin fundido.
+  const idleWanted = idleSatellitesWanted({
+    active,
+    scanning,
+    focused: articleId !== null || wallOpen,
+  });
+  const idleSwapRef = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready || !idleWanted) return undefined;
+    const animate = motion !== 'off';
+    let idle: IdleSatellites | null = null;
+    // Recién cambiado día/noche el estilo puede seguir cargando y MapLibre no
+    // deja agregar capas («Style is not done loading»): se reintenta con el
+    // siguiente aviso del estilo (como en el localizador).
+    const put = () => {
+      if (idle) return;
+      try {
+        idle = addIdleSatellites(map, { animate, fadeIn: !idleSwapRef.current });
+      } catch {
+        return;
+      }
+      idleSwapRef.current = false;
+      map.off('styledata', put);
+    };
+    map.on('styledata', put);
+    put();
+    return () => {
+      map.off('styledata', put);
+      if (!idle) return;
+      const store = useExplorerStore.getState();
+      if (store.earth !== earth || store.motion !== motion) {
+        idleSwapRef.current = true;
+        idle.remove();
+      } else {
+        idle.hide();
+      }
+    };
+  }, [idleWanted, ready, earth, motion]);
 
   // --- Pestaña a la vista -------------------------------------------------
   useEffect(() => {

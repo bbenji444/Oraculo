@@ -24,7 +24,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 - **Entrar al monitor desde Oráculo (20/11/2026, ADR-0122).** Benji pegó su llave en Oráculo y el clic en «Noticias Intelligence» lo regresaba al tablero. El gateway de Oráculo cambió ese día a *mount nativo*: cada módulo vive bajo su propia ruta (OSINT en `/osint/…`). El monitor ahora también responde en `/noticias/…` y en Oráculo el `href` del módulo debe ser `http://10.244.214.144:8080/noticias/`.
 
+### Agregado
+
+- **Destello en los botones principales (04/12/2026).** Traído del localizador: cada 7 s una franja de luz cruza los botones de acción, los normales y los controles segmentados (no los compactos, secundarios, de peligro ni deshabilitados). Con «reducir movimiento» del sistema no se anima.
+- **Satélites alrededor del globo (04/12/2026).** Traídos del localizador: veinticuatro satélites oscuros dan vueltas a la Tierra en la vista general de Explorar, siguen al globo al girar y se esconden detrás del borde. Se apartan al buscar (queda el radar), con una nota elegida o con el muro de un caso, y se apagan solos al acercar la cámara. Con «Sin animación» se quedan quietos.
+
 ### Cambiado
+
+- **El globo gira 3 veces más rápido y las animaciones son más ágiles (04/12/2026).** Benji: «el girado del globo, quiero que sea mucho más rápido. Y también a la hora de la animación». El giro da la vuelta en 30 s (eran 90 s) y arranca en 1.2 s (eran 2 s); mientras busca en todo el mundo, en 15 s. La entrada desde el espacio dura 2.2 s (eran 3.5 s) y los vuelos de la cámara duran ~2/3 de antes (de 0.8 a 3 s). «Lenta», «Rápida» y «Sin animación» siguen escalando todo igual.
 
 - **Al recargar la pestaña, el alcance queda en «Todo el mundo» (02/12/2026).** Benji: «al actualizar la pestaña en el monitor, debe de ponerse en automático todo el mundo». Antes volvía la región de la visita anterior (se guardaba en el navegador) o se elegía México sola. Ahora la región guardada no manda: el monitor elige «Todo el mundo» y el globo queda con la Tierra completa girando, sin cortar la entrada. Una búsqueda abierta se sigue viendo igual, con su región; la siguiente «Nueva consulta» ya empieza en el mundo. Conceptos, fechas y fuentes se siguen recordando.
 

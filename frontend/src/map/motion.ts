@@ -43,8 +43,9 @@ export function spinFactor(preset: MotionPreset): number {
 // este, y llega girando al Atlántico; de ahí sigue el giro normal (ExploreGlobe).
 export const INTRO_FROM_ZOOM = 0.2;
 export const INTRO_LNG_OFFSET_DEGREES = 80;
-// ~3.5 s se siente como una llegada, no como una espera.
-export const INTRO_DURATION_MS = 3500;
+// ~2.2 s se siente como una llegada, no como una espera. Eran 3.5 s; Benji
+// pidió animaciones más ágiles junto con el giro más rápido (04/12/2026).
+export const INTRO_DURATION_MS = 2200;
 
 // --- Vuelos -------------------------------------------------------------------
 
@@ -59,13 +60,16 @@ export interface CameraPoint {
 
 // Duración = base + distancia + cambio de zoom, entre un mínimo y un máximo:
 // un salto corto no se arrastra y uno al otro lado del mundo no es eterno.
-export const FLY_BASE_MS = 900;
-// 9 ms por grado de arco: de México a Europa (~85°) suma ~0.8 s.
-export const FLY_MS_PER_DEGREE = 9;
-// 350 ms por nivel de zoom: de país (4) a municipio (11) suma ~2.5 s.
-export const FLY_MS_PER_ZOOM = 350;
-export const FLY_MIN_MS = 1200;
-export const FLY_MAX_MS = 4500;
+// Todos los tiempos son ~2/3 de los originales (900, 9, 350, 1200 y 4500):
+// Benji pidió animaciones más rápidas con el giro nuevo (04/12/2026). Siguen
+// con la misma curva, así que el vuelo es más corto pero igual de suave.
+export const FLY_BASE_MS = 600;
+// 6 ms por grado de arco: de México a Europa (~85°) suma ~0.5 s.
+export const FLY_MS_PER_DEGREE = 6;
+// 230 ms por nivel de zoom: de país (4) a municipio (11) suma ~1.6 s.
+export const FLY_MS_PER_ZOOM = 230;
+export const FLY_MIN_MS = 800;
+export const FLY_MAX_MS = 3000;
 // Subir por las migas de pan es "volver": más rápido que acercarse.
 export const FLY_UP_FACTOR = 0.6;
 // Ir a una nota es más ágil que ir a una región: el analista salta de una
@@ -102,7 +106,7 @@ export function greatCircleDegrees(
  * @param kind Región, nota o subir de nivel.
  * @param preset Velocidad elegida.
  * @returns Milisegundos (0 con "sin animación").
- * @example flyDurationMs({ lng: -102, lat: 23, zoom: 2 }, { lng: -103, lat: 20, zoom: 7 }, 'region', 'normal') // ~2680
+ * @example flyDurationMs({ lng: -102, lat: 23, zoom: 2 }, { lng: -103, lat: 20, zoom: 7 }, 'region', 'normal') // ~1770
  */
 export function flyDurationMs(
   from: CameraPoint,
@@ -179,8 +183,9 @@ export function introSpin(t: number, endSlope: number): number {
 
 // --- Rotación -----------------------------------------------------------------
 
-// La rotación arranca acelerando durante 2 s, sin saltos.
-export const SPIN_RAMP_MS = 2000;
+// La rotación arranca acelerando durante 1.2 s, sin saltos (eran 2 s; más ágil
+// con el giro rápido, Benji 04/12/2026).
+export const SPIN_RAMP_MS = 1200;
 
 /**
  * Qué fracción de la velocidad de giro lleva, según el tiempo desde que arrancó.

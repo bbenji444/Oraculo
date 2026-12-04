@@ -722,8 +722,8 @@ Errores con formato uniforme: `{ "error": { "code": "...", "message": "...", "de
 - Diseño «Centro de mando» (ADR-0037, el principal desde el 27/10/2026): la búsqueda va en una consola de vidrio abajo al centro y los resultados en un expediente a la derecha. El globo flota entre el encabezado y la consola, y se corre a la izquierda cuando el expediente está abierto. El diseño anterior, con los paneles a la izquierda (búsqueda, lista y descargas), sigue con `?clasico` en la URL.
 
 **Vista inicial**
-- La cámara entra desde lejos y llega a México con frenado suave (~3.5 s).
-- Proyección `globe`, rotación lenta automática centrada en México (una vuelta en 90 s, más lenta al acercarse).
+- La cámara entra desde lejos y llega a México con frenado suave (~2.2 s; eran 3.5 s hasta el 04/12/2026).
+- Proyección `globe`, rotación lenta automática centrada en México (una vuelta en 30 s, más lenta al acercarse; eran 90 s hasta el 04/12/2026).
 - La rotación se detiene al interactuar y hay un botón para reanudarla. Se reanuda sola tras 25 s sin uso, acelerando poco a poco.
 
 **Movimiento**
