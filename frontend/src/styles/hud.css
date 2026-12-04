@@ -90,7 +90,8 @@
 
 /* Botón como el de Oráculo core (.jarvis-btn, ADR-0108): tinte cian sin borde,
    rótulo de consola y esquinas de 4 px. Al pasar el mouse solo sube el tinte;
-   no se eleva, no brilla ni lo cruza una franja de luz. */
+   no se eleva ni brilla. En reposo lo cruza cada 7 s el destello del sistema
+   (destello.css; no a los compactos, secundarios ni de peligro). */
 .hud-btn {
   display: inline-flex;
   align-items: center;

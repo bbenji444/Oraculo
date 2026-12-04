@@ -32,6 +32,8 @@
 @import './mando.css' layer(components);
 /* El movimiento en 3D de los íconos del menú de secciones (02/12/2026). */
 @import './dock.css' layer(components);
+/* El destello en reposo de los botones principales (todas las pestañas). */
+@import './destello.css' layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
