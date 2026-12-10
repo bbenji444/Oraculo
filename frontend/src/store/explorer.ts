@@ -454,29 +454,24 @@ export const useExplorerStore = create<ExplorerState>()(
         ...(persisted as object),
         ...(version < 1 && { earth: 'day' as const }),
       }),
-      // Preferencias de la persona y la consulta abierta. El último caso usado
-      // también: H9.1 agrega varias notas seguidas al mismo caso.
-      // Lo guardado antes (la velocidad que se elegía, ADR-0017) ya no manda:
-      // la animación es siempre lenta. Con una búsqueda abierta el globo no
-      // gira: solo en una consulta nueva o tras 5 minutos sin tocar nada
-      // (useIdleSpin, Benji, 11/11/2026).
-      // La región guardada tampoco manda: al cargar o recargar, el alcance
-      // queda en «Todo el mundo» (Benji, 02/12/2026: «al actualizar la
-      // pestaña debe ponerse en automático todo el mundo»). Aquí solo se
-      // suelta; la región «Mundo» la elige useWorldScope en cuanto se conoce
-      // su id. Con una búsqueda abierta se conserva, porque el globo encuadra
-      // con ella la zona buscada; la siguiente consulta nueva ya empieza en el
-      // mundo (`worldOnNewQuery`).
+      // Solo preferencias de la persona y el último caso usado (H9.1 agrega
+      // varias notas seguidas al mismo caso). Lo guardado antes (la velocidad
+      // que se elegía, ADR-0017) ya no manda: la animación es siempre lenta.
+      // La consulta abierta ya no se recuerda: cada vez que se entra o se
+      // recarga, el monitor se ve nuevo, sin expediente y con el alcance en
+      // «Todo el mundo» (Benji, 10/12/2026: «no me debería de salir un
+      // expediente pasado»; antes, 10/11/2026, se restauraba). La búsqueda
+      // sigue en el servidor y se vuelve a abrir desde Historial. Lo que
+      // navegadores viejos tengan guardado de la consulta se ignora aquí; la
+      // región «Mundo» la elige useWorldScope en cuanto se conoce su id.
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<ExplorerState>;
-        const restoring = Boolean(saved.searchId);
         return {
           ...current,
-          ...saved,
-          regionId: restoring ? (saved.regionId ?? null) : null,
-          worldOnNewQuery: restoring,
-          motion: current.motion,
-          spinning: current.spinning && !restoring,
+          ...(saved.earth !== undefined && { earth: saved.earth }),
+          ...(saved.lastCaseId !== undefined && { lastCaseId: saved.lastCaseId }),
+          ...(saved.sources !== undefined && { sources: saved.sources }),
+          ...(saved.sourcesChosen !== undefined && { sourcesChosen: saved.sourcesChosen }),
         };
       },
       partialize: (state) => ({
@@ -487,15 +482,6 @@ export const useExplorerStore = create<ExplorerState>()(
         // falso y la búsqueda rápida usa las de por defecto, con Google web.
         sources: state.sources,
         sourcesChosen: state.sourcesChosen,
-        // La búsqueda abierta y su consulta también (Benji, 10/11/2026): si sale
-        // a otro módulo de Oráculo mientras corre, al volver la ve en la etapa
-        // en que va. La búsqueda sigue en el servidor aunque se cierre la página.
-        // Al entrar otra persona se borran (useAuth → switchPerson).
-        searchId: state.searchId,
-        regionId: state.regionId,
-        conceptIds: state.conceptIds,
-        subdivisionIds: state.subdivisionIds,
-        range: state.range,
       }),
     },
   ),

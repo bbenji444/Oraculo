@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
- * Al cargar o recargar la página, el alcance queda en «Todo el mundo» aunque
- * se hubiera guardado otra región (Benji, 02/12/2026). Se prueba con el
+ * Al cargar o recargar la página, el alcance queda en «Todo el mundo» y sin
+ * consulta abierta aunque se hubiera guardado otra (Benji, 02/12 y 10/12/2026). Se prueba con el
  * localStorage de verdad y la rehidratación del store, como al recargar.
  */
 import { renderHook, waitFor } from '@testing-library/react';
@@ -59,31 +59,29 @@ describe('useWorldScope', () => {
     await waitFor(() => {
       expect(useExplorerStore.getState().regionId).toBe(WORLD_ID);
     });
-    // Lo demás de la consulta se conserva.
-    expect(useExplorerStore.getState()).toMatchObject({ conceptIds: [3], range: { kind: '30' } });
+    // Lo demás de la consulta tampoco se conserva (Benji, 10/12/2026).
+    expect(useExplorerStore.getState()).toMatchObject({ conceptIds: [], range: { kind: '7' } });
   });
 
-  it('con una búsqueda abierta se ve igual; la consulta nueva ya es en el mundo', async () => {
-    saveVisit({ regionId: JALISCO_ID, searchId: 'b1', conceptIds: [3] });
+  it('con una búsqueda abierta guardada, el monitor se ve nuevo', async () => {
+    // Benji, 10/12/2026: al entrar no debe salir un expediente pasado.
+    saveVisit({ regionId: JALISCO_ID, searchId: 'b1', conceptIds: [3], earth: 'night' });
 
     await reload();
     renderHook(() => {
       useWorldScope();
     });
 
-    // El globo sigue encuadrando la zona de la búsqueda abierta.
-    expect(useExplorerStore.getState()).toMatchObject({
-      searchId: 'b1',
-      regionId: JALISCO_ID,
-      worldOnNewQuery: true,
-    });
-
-    useExplorerStore.getState().clearGlobe('atlantic');
-
     await waitFor(() => {
       expect(useExplorerStore.getState().regionId).toBe(WORLD_ID);
     });
-    expect(useExplorerStore.getState()).toMatchObject({ searchId: null, worldOnNewQuery: false });
+    expect(useExplorerStore.getState()).toMatchObject({
+      searchId: null,
+      conceptIds: [],
+      worldOnNewQuery: false,
+      // Las preferencias sí se recuerdan.
+      earth: 'night',
+    });
   });
 
   it('sin recargar, «Nueva consulta» conserva la región elegida', () => {
