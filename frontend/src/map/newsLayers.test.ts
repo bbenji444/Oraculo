@@ -12,6 +12,7 @@ import {
   newsLayers,
   pulseStyle,
   pointCoordinates,
+  samePlace,
   selectedFilter,
   stackedIds,
 } from './newsLayers';
@@ -259,5 +260,21 @@ describe('coordenadas de una figura', () => {
     expect(pointCoordinates({ type: 'LineString', coordinates: [[0, 0]] })).toBeNull();
     expect(pointCoordinates({ type: 'Point', coordinates: ['a', 1] })).toBeNull();
     expect(pointCoordinates(null)).toBeNull();
+  });
+});
+
+describe('samePlace', () => {
+  const at = (lng: number, lat: number) => ({
+    geometry: { type: 'Point', coordinates: [lng, lat] },
+  });
+
+  it('dice si las notas de un grupo no se separan por más que se acerque', () => {
+    // Benji, 11/12/2026: 69 notas en el centro del municipio de Valle de Bravo.
+    expect(samePlace([at(-100.13, 19.19), at(-100.13, 19.19), at(-100.13000001, 19.19)])).toBe(
+      true,
+    );
+    expect(samePlace([at(-100.13, 19.19), at(-99.13, 19.43)])).toBe(false);
+    expect(samePlace([])).toBe(false);
+    expect(samePlace([{ geometry: null }])).toBe(false);
   });
 });

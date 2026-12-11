@@ -227,17 +227,43 @@
 .mando-launch-wrap > .hud-btn:is(:hover, :active):not(:disabled) {
   background: linear-gradient(rgb(0 210 255 / 0.28) 0 0), #050505;
 }
-/* Aro de carga: gira alrededor del botón al pasar el mouse. */
+/* Aro de carga: una luz corre por la orilla del botón al pasar el mouse.
+   Antes giraba la caja entera y, como el botón es ancho, asomaba una barra
+   diagonal fuera de él (Benji, 11/12/2026: «se ve medio feo»). Ahora la caja
+   no se mueve: gira el ángulo del degradado (--launch-angle) y la máscara deja
+   ver solo el borde. */
+@property --launch-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 .mando-launch-ring {
   position: absolute;
-  inset: -2px;
-  overflow: hidden;
-  /* Las esquinas del botón (4 px) más los 2 px que sobresale. */
-  border-radius: 6px;
-  background: conic-gradient(from 0deg, transparent 0 60%, var(--hud-cyan) 78%, transparent 92%);
+  /* Encima del botón: la máscara deja libre el centro y la luz pasa por su orilla. */
+  z-index: 2;
+  inset: -1px;
+  /* Las esquinas del botón (4 px) más el que sobresale. */
+  border-radius: 5px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--launch-angle),
+    transparent 0 55%,
+    rgb(0 210 255 / 0.35) 70%,
+    rgb(200 248 255 / 0.95) 82%,
+    transparent 90%
+  );
+  /* Solo el borde: el centro se recorta para no tapar el rótulo. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
   opacity: 0;
   transition: opacity 0.4s var(--hud-ease);
-  animation: hud-spin 2.4s linear infinite;
+  animation: mando-launch-orbit 2.2s linear infinite;
   pointer-events: none;
 }
 .mando-launch-wrap:has(.hud-btn:hover:not(:disabled)) .mando-launch-ring,
@@ -1257,6 +1283,12 @@
     opacity: 1;
     transform: none;
     clip-path: inset(0 0 0 0 round 14px);
+  }
+}
+
+@keyframes mando-launch-orbit {
+  to {
+    --launch-angle: 360deg;
   }
 }
 

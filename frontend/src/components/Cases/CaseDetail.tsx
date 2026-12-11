@@ -25,7 +25,7 @@ import type { Case, CaseStatus } from '../../services/cases';
 import { formatDay } from '../Explore/format';
 import { wallHash } from '../../map/muro/orbit';
 import { CaseSections } from './CaseSections';
-import { SENSITIVITY_TONE, STATUS_TONE } from './labels';
+import { STATUS_TONE } from './labels';
 import { ConfirmDelete } from '../ConfirmDelete';
 import { DecodeText } from '../ui/DecodeText';
 import { HudButton } from '../ui/HudButton';
@@ -73,7 +73,6 @@ export function CaseDetail({ caseId, onEdit, onDeleted }: CaseDetailProps) {
               <HudChip tone={STATUS_TONE[item.status]} dot live={item.status === 'open'}>
                 {item.status_label}
               </HudChip>
-              <HudChip tone={SENSITIVITY_TONE[item.sensitivity]}>{item.sensitivity_label}</HudChip>
               <span className="text-slate-400">
                 Creado por {item.created_by} el {formatDay(item.created_at)}
               </span>

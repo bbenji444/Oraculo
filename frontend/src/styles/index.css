@@ -16,6 +16,9 @@
  * «para que veamos», con un commit propio para regresar si no le gusta;
  * por eso Exo 2 e Inter siguen cargadas abajo (ver ADR-0037).
  *
+ * Desde el 11/12/2026 todo el texto va en Orbitron, como en el localizador
+ * (Benji: «que no haya ningún texto así sencillo»). Roboto queda de respaldo.
+ *
  * En lugar de tocar cada componente, se redefinen las escalas `slate` (fondos
  * y textos) y `sky` (acento) de Tailwind con los tonos de Oráculo: toda la
  * interfaz cambia de una vez y sigue usando las mismas clases.
@@ -137,8 +140,13 @@
 }
 
 @theme {
-  /* Texto que se lee o se escribe: Roboto, el --font-body de Oráculo. */
-  --font-sans: 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Todo el texto en Orbitron, también campos, números y avisos (Benji,
+     11/12/2026: «que todo el texto, absolutamente todo» vaya como en el
+     localizador; Roboto se veía «estilo Arial, muy de Word»). Roboto queda
+     solo de respaldo si Orbitron no carga. */
+  --font-sans: 'Orbitron', 'Roboto', system-ui, sans-serif;
+  /* Las cifras y las llaves tampoco van en monoespaciada «de sistema». */
+  --font-mono: 'Orbitron', ui-monospace, monospace;
   /* Títulos, botones, etiquetas y cifras: Orbitron, el --font-head de
      Oráculo. Solo hay pesos 400 y 700; el 500 y el 600 toman el más cercano. */
   --font-display: 'Orbitron', 'Roboto', sans-serif;
@@ -236,6 +244,10 @@ html.dark {
 
 /* Fondo Oráculo: negro con una aurora cian muy tenue arriba (como OSINT). */
 body {
+  /* Orbitron es más ancha que Roboto: un poco de aire entre letras y cifras
+     alineadas para que los números se lean igual de rápido. */
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
   background:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgb(0 210 255 / 0.08), transparent 70%), #050505;
 }
@@ -467,4 +479,12 @@ a.oraculo-logo:hover .oraculo-icon-box {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* MapLibre trae su propia letra (Helvetica Neue / Arial) en el mapa, el
+   crédito «© INEGI · Natural Earth» y sus controles: también van en la letra
+   de la consola (11/12/2026, «que no haya ningún texto así sencillo»).
+   Con :root delante para ganarle a maplibre-gl.css, que carga después. */
+:root .maplibregl-map {
+  font-family: var(--font-sans);
 }

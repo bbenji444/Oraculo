@@ -7,7 +7,7 @@
  *
  * No hace: no pide datos (eso es `hooks/useCases`).
  */
-import type { Case, CaseStatus, Sensitivity } from '../../services/cases';
+import type { Case, CaseStatus } from '../../services/cases';
 import type { ResolutionAction } from '../../hooks/useResolution';
 import type { Entity, LegalStatus } from '../../services/entities';
 import type {
@@ -17,20 +17,6 @@ import type {
 } from '../../services/relationships';
 import { formatDay } from '../Explore/format';
 import type { ChipTone } from '../ui/HudChip';
-
-/** Opciones del formulario, de menor a mayor reserva. */
-export const SENSITIVITY_OPTIONS: { value: Sensitivity; label: string }[] = [
-  { value: 'normal', label: 'Normal' },
-  { value: 'restricted', label: 'Reservado' },
-  { value: 'confidential', label: 'Confidencial' },
-];
-
-/** Color de la insignia de sensibilidad (`HudChip`): más cálido, más reserva. */
-export const SENSITIVITY_TONE: Record<Sensitivity, ChipTone> = {
-  normal: 'slate',
-  restricted: 'amber',
-  confidential: 'rose',
-};
 
 /** Color de la insignia de estado (`HudChip`). */
 export const STATUS_TONE: Record<CaseStatus, ChipTone> = {

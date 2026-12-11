@@ -20,7 +20,7 @@ Oráculo documenta su diseño en `docs/design_system.md`, la «consola HUD»:
   - verde `#00ff9d` = con datos;
   - ámbar `#ffb020` = aviso;
   - rojo `#ff3333` = error.
-- **Letras:** Orbitron en rótulos, botones y cifras; Roboto en el texto.
+- **Letras:** Orbitron en rótulos, botones y cifras; Roboto en el texto. **Desde el 11/12/2026, todo en Orbitron**, también el texto, los campos y las cifras, como en el localizador (Benji: «que todo el texto, absolutamente todo, sea al estilo que estamos trabajando»). Roboto queda de respaldo. Los reportes PDF y HTML no cambian: usan su propia letra.
 - **Formas:** esquinas de 4px, con corchetes en dos esquinas de cada tarjeta.
 - **Marco fijo:** encabezado con logo y chip de usuario, y un chip «Estado del sistema» abajo.
 - **Fondo:** cuadrícula tenue con una constelación.

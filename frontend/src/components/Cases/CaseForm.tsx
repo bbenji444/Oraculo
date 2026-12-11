@@ -1,12 +1,17 @@
 /**
  * Formulario para crear o editar un caso (Fase 9.3, historia H9.1).
  *
- * Nombre, descripción y sensibilidad. Los errores del servidor
+ * Nombre y descripción. Los errores del servidor
  * (`invalid_case`) se muestran junto a su campo. Guardar llama al hook de
  * crear o de editar; quien lo usa decide qué hacer al terminar.
  *
  * Diseño «consola táctica» (ADR-0036): panel con borde de luz, campos con aro
  * de enfoque y botones con destello.
+ *
+ * Sin «Sensibilidad»: solo los miembros ven un caso, y elegir «Confidencial»
+ * o «Reservado» no cambiaba nada (Benji, 11/12/2026: «no tiene ningún
+ * sentido. Quita eso»). Un caso nuevo va como «normal»; uno que ya tenía otra
+ * la conserva al editarlo.
  *
  * No hace: no cierra ni archiva el caso (eso está en el detalle).
  */
@@ -14,8 +19,6 @@ import { useId, useState } from 'react';
 
 import { useCreateCase, useUpdateCase } from '../../hooks/useCases';
 import { type Case, type CaseInput, caseFieldErrors } from '../../services/cases';
-import { SENSITIVITY_OPTIONS } from './labels';
-import { HudSelect } from '../ui/HudSelect';
 
 interface CaseFormProps {
   /** Caso a editar; sin él, se crea uno nuevo. */
@@ -97,24 +100,6 @@ export function CaseForm({ editing, onSaved, onCancel }: CaseFormProps) {
             {message}
           </p>
         ))}
-      </div>
-      <div>
-        <label htmlFor={`${id}-sensitivity`} className="hud-label">
-          Sensibilidad
-        </label>
-        <HudSelect
-          id={`${id}-sensitivity`}
-          value={form.sensitivity}
-          invalid={fields.sensitivity !== undefined}
-          options={SENSITIVITY_OPTIONS}
-          onChange={(sensitivity) => {
-            setForm({ ...form, sensitivity });
-          }}
-        />
-        <p className="mt-1 text-xs text-slate-500">
-          Solo quienes son miembros del caso lo ven. La sensibilidad se muestra siempre junto a su
-          nombre.
-        </p>
       </div>
       {error && Object.keys(fields).length === 0 && (
         <p

@@ -12,7 +12,7 @@
 import { type CSSProperties, useState } from 'react';
 
 import { useCases } from '../../hooks/useCases';
-import { caseSummary, SENSITIVITY_TONE, STATUS_TONE } from './labels';
+import { caseSummary, STATUS_TONE } from './labels';
 import { ArrowIcon } from '../ui/HudButton';
 import { HudChip } from '../ui/HudChip';
 import { HudPanel } from '../ui/HudPanel';
@@ -83,9 +83,6 @@ export function CaseList({ selectedId, onSelect }: CaseListProps) {
               <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
                 <HudChip tone={STATUS_TONE[item.status]} dot>
                   {item.status_label}
-                </HudChip>
-                <HudChip tone={SENSITIVITY_TONE[item.sensitivity]}>
-                  {item.sensitivity_label}
                 </HudChip>
               </span>
               <span className="hud-row-arrow">
