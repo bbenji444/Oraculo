@@ -49,7 +49,7 @@ class StoredSummary:
 
 @dataclass(frozen=True, slots=True)
 class ProviderUsage:
-    """Lo que se le pidió a un proveedor en una búsqueda (pie del reporte).
+    """Lo que se le pidió a un proveedor en una búsqueda (decide la cita de GDELT).
 
     Attributes:
         provider: ``searchapi``, ``indice_local``...

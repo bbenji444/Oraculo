@@ -20,6 +20,7 @@
  */
 import type { CSSProperties } from 'react';
 
+import { useMe } from '../../hooks/useAuth';
 import { useNow } from '../../hooks/useNow';
 import type { Search } from '../../services/searches';
 import { STAGES, stageProgress } from '../Explore/format';
@@ -96,6 +97,7 @@ export function StageRail({ current, failed }: { current: number; failed: boolea
 }
 
 export function MissionProgress({ search }: { search: Search }) {
+  const superuser = useMe().data?.role === 'superuser';
   const current = stageIndex(search);
   const { label, percent } = stageProgress(search.progress, search.status);
   const failed = search.status === 'failed';
@@ -159,7 +161,13 @@ export function MissionProgress({ search }: { search: Search }) {
           </li>
         ))}
       </ul>
-      {search.error_summary && <p className="text-[11px] text-rose-200">{search.error_summary}</p>}
+      {/* El detalle («La IA falló en 3 de 40 notas…») solo para un superusuario:
+          a nadie más se le dice cómo se hizo (Benji, 11/12/2026). */}
+      {search.error_summary && (
+        <p className="text-[11px] text-rose-200">
+          {superuser ? search.error_summary : 'Algunas notas no se pudieron revisar.'}
+        </p>
+      )}
       {/* Google web sin créditos o con la cuenta caída (ADR-0115). */}
       <SearchNotices search={search} />
     </div>

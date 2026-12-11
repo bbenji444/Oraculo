@@ -70,7 +70,7 @@ const DOWNLOADS: { kind: DownloadKind; short: string; label: string; hint: strin
     kind: 'pdf',
     short: 'PDF',
     label: 'Reporte (PDF)',
-    hint: 'Reporte de las notas relevantes: portada, resumen, mapa, gráficas y noticias. El primero de cada búsqueda cuesta ~0.0003 USD de IA; los siguientes, nada.',
+    hint: 'Reporte de las notas relevantes: portada, resumen, mapa, gráficas y noticias.',
   },
   {
     kind: 'csv',
@@ -97,7 +97,7 @@ const SINGLE_DOWNLOAD_TEXT = 'Descargar reporte (PDF)';
  * Descargas de una búsqueda terminada (§15, ADR-0018), en una fila de botones
  * cortos dentro del renglón de la búsqueda: así no le quitan espacio a la lista
  * de noticias. Mientras se genera un archivo, su botón dice "Generando…"; el
- * nombre completo y lo que cuesta van en la ayuda del botón.
+ * nombre completo va en la ayuda del botón.
  *
  * @param props.searchId Búsqueda terminada.
  */

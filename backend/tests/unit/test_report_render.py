@@ -56,6 +56,11 @@ async def report() -> ReportData:
     )
 
 
+def without_css(page: str) -> str:
+    """La página sin sus ``<style>``: sus comentarios y fuentes no son el reporte."""
+    return re.sub(r"<style>.*?</style>", "", page, flags=re.S)
+
+
 def test_los_parrafos_se_separan_por_lineas_en_blanco() -> None:
     assert paragraphs("Uno.\n\n  Dos.\n\n\n") == ["Uno.", "Dos."]
 
@@ -75,14 +80,12 @@ async def test_el_html_lleva_todas_las_secciones_y_escapa_lo_de_la_web(
         "Línea del tiempo",
         "Medios con más notas",
         "Noticias por estado",
-        "Metodología y fuentes",
     ):
         assert section in page
     # Rediseño Oráculo (F12.10): expediente, confidencialidad e insignias.
     assert "EXP-20261017-1400" in page
     assert "USO INTERNO · CONFIDENCIAL" in page
-    assert "IA · INFERENCIA" in page
-    assert 'class="ins ins-confidence"' in page
+    assert 'class="ins ins-category"' in page
     # Noticias por Estado ▸ Categoría, numeradas de corrido.
     assert 'class="state-title">Ciudad de México' in page
     assert 'class="state-title">Sin estado identificado' in page
@@ -90,7 +93,6 @@ async def test_el_html_lleva_todas_las_secciones_y_escapa_lo_de_la_web(
     assert "México › Ciudad de México" in page
     assert "<p>Predomina el cobro de piso.</p>" in page
     assert "<p>Se concentra en Iztapalapa.</p>" in page
-    assert "Generado por IA · gpt-6-luna" in page
     # El HTML de un título nunca se ejecuta; el SVG del mapa sí va tal cual.
     assert "<script>" not in page
     assert "&lt;script&gt;" in page
@@ -99,9 +101,8 @@ async def test_el_html_lleva_todas_las_secciones_y_escapa_lo_de_la_web(
     assert '<td class="name">Iztapalapa</td>' in page
     assert "En la región, sin municipio preciso" in page
     assert "Fuera de la región" in page
-    # Proveedores con su nombre para personas y la cita de GDELT (§8).
-    assert "Google News (SearchApi)" in page
-    assert "Incluye datos de The GDELT Project" in page
+    # Con datos de GDELT queda solo su cita, que piden sus términos (§8).
+    assert "Incluye datos de The GDELT Project (" in page
     assert "<style>" in page
 
 
@@ -110,10 +111,65 @@ async def test_sin_resumen_se_lee_el_aviso(report: ReportData) -> None:
 
     assert "Falta la llave." in page
     assert "Generado por IA" not in page
+    # Sin aviso, una línea neutra.
+    bare = ReportRenderer().html(replace(report, summary=None, summary_notice=None))
+    assert "Resumen no disponible." in bare
+
+
+async def test_el_reporte_no_muestra_costos_ni_como_se_hizo(report: ReportData) -> None:
+    # Benji, 11/12/2026: «no quiero que me muestres para nada cuánto nos está
+    # costando la inteligencia artificial … en reportes PDFs, HTMLs, no quiero
+    # que hables de nada de cómo se hizo esto. Solamente déjame el reporte.»
+    model = "gpt-6-luna-modelo-secreto"
+    costly = replace(
+        report,
+        search=replace(report.search, credits_used=7, llm_cost_usd=0.0421),
+        summary_model=model,
+        providers=(
+            ProviderUsage("searchapi", 2, 30, 7, 0, 0),
+            ProviderUsage("google_news_rss", 1, 9, 0, 0, 0),
+            ProviderUsage("indice_local", 1, 3, 0, 0, 0),
+        ),
+    )
+    assert costly.search.credits_used > 0
+    assert costly.search.llm_cost_usd > 0
+    renderer = ReportRenderer()
+    # La vista en pantalla lleva las fuentes en base64: sin el CSS, una secuencia
+    # de letras al azar no cuenta como mención.
+    view = without_css(renderer.html_view(costly, "n"))
+    pdf = renderer.pdf(costly)
+    pdf_text = "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+    forbidden = (
+        "USD",
+        "Créditos",
+        "crédito",
+        "Metodología",
+        "Proveedores consultados",
+        "Generado por IA",
+        "IA · INFERENCIA",
+        "CONFIANZA",
+        "Confianza de la IA",
+        model,
+        "SearchApi",
+        "Google News RSS",
+    )
+    for output in (renderer.html(costly), view, pdf_text):
+        assert "Resumen ejecutivo" in output
+        for text in forbidden:
+            assert text not in output
+    # Lo único que queda del anexo: la cita de GDELT, y solo si se usaron sus datos.
+    assert "Incluye datos de The GDELT Project" in renderer.html(costly)
+    without_gdelt = replace(costly, providers=costly.providers[:2])
+    assert "GDELT" not in without_css(renderer.html(without_gdelt))
 
 
 async def test_el_pdf_trae_la_n_y_los_acentos_con_la_fuente_incluida(report: ReportData) -> None:
-    pdf = ReportRenderer().pdf(report)
+    # Un resumen largo, como los reales: el texto justificado divide palabras y
+    # el guion de división (U+2010) no está en Barlow, así que sale de Noto Sans,
+    # la de respaldo incluida. Antes lo provocaba el texto del anexo, que se
+    # quitó el 11/12/2026.
+    long_summary = " ".join(["La extorsión telefónica persiste en las alcaldías orientales."] * 12)
+    pdf = ReportRenderer().pdf(replace(report, summary=long_summary))
 
     assert pdf.startswith(b"%PDF")
     reader = PdfReader(io.BytesIO(pdf))

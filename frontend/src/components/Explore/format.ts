@@ -74,11 +74,11 @@ export const STAGES = [
   'close',
 ];
 export const STAGE_LABEL: Record<string, string> = {
-  plan: 'Planeando consultas',
-  query: 'Consultando proveedores',
+  plan: 'Preparando la búsqueda',
+  query: 'Buscando notas',
   dedupe: 'Quitando duplicados',
   extract: 'Leyendo el texto de las notas',
-  enrich: 'Resumiendo y clasificando con la IA',
+  enrich: 'Resumiendo y clasificando las notas',
   geocode: 'Ubicando en el mapa',
   filter: 'Revisando qué cae en la región',
   close: 'Cerrando la búsqueda',
@@ -96,7 +96,7 @@ export interface StageProgress {
  * (la más larga) avanza según las notas ya resumidas.
  *
  * @example stageProgress({ stage: 'enrich', articles: 20, enriched: 10 }, 'running')
- * // { label: 'Resumiendo y clasificando con la IA', percent: 56 }
+ * // { label: 'Resumiendo y clasificando las notas', percent: 56 }
  */
 export function stageProgress(progress: SearchProgress, status: Search['status']): StageProgress {
   if (status === 'completed' || status === 'partial')

@@ -421,8 +421,7 @@ class StartQuickSearch:
         keywords, exclusions = with_literal(literal, terms.phrases, terms.exclude_terms)
         if not keywords:
             raise EmptySuggestionError(
-                "No se puede buscar ese texto tal cual y la IA no propuso frases que se "
-                "puedan buscar. Escríbelo con otras palabras, más corto."
+                "No se puede buscar ese texto tal cual. Escríbelo con otras palabras, más corto."
             )
         draft = ConceptDraft.validated(
             name=quick_name(literal, request.text),

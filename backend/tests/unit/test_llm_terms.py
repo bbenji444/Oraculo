@@ -148,7 +148,7 @@ def test_el_prompt_pide_el_lugar_y_su_estado() -> None:
 def test_el_prompt_exige_copiar_los_nombres_propios_tal_cual() -> None:
     prompt = build_terms_prompt(TermSuggestionRequest("hacker eternal", 12, 6))
 
-    assert TERMS_PROMPT_VERSION == "terms_v4"
+    assert TERMS_PROMPT_VERSION == "terms_v5"
     assert "Copia EXACTOS los nombres propios" in prompt
     assert '"hacker" no es "hackeo"' in prompt
     assert "TODAS las frases lo llevan" in prompt
@@ -160,12 +160,19 @@ def test_el_prompt_exige_copiar_los_nombres_propios_tal_cual() -> None:
     assert prompt.rstrip().endswith("hacker eternal")
 
 
-def test_el_prompt_v4_ante_la_duda_no_vuelve_obligatorio_un_nombre() -> None:
-    # Benji, 10/12/2026: «sistema acosta» en un tema general dejó 0 notas.
-    prompt = build_terms_prompt(TermSuggestionRequest("datos y redes de sistema acosta", 12, 6))
+def test_el_prompt_v5_ante_la_duda_toma_el_nombre_de_una_empresa() -> None:
+    # Benji, 11/12/2026: con v4 «DATOS Y REDES DE SISTEMA ACOSTA», una empresa,
+    # se buscó como el tema «robo de datos» y salieron hackeos a otras.
+    prompt = build_terms_prompt(TermSuggestionRequest("DATOS Y REDES DE SISTEMA ACOSTA", 12, 6))
 
-    assert "Ante la duda, entities va vacía" in prompt
-    assert '"datos y redes de sistema acosta"' in prompt
+    assert "Ante la duda entre un tema y un nombre, es un nombre" in prompt
+    assert "Ante la duda, entities va vacía" not in prompt
+    assert "La persona escribió: DATOS Y REDES DE SISTEMA ACOSTA" in prompt
+    assert "entities: DATOS Y REDES DE SISTEMA ACOSTA, SISTEMA ACOSTA." in prompt
+    assert prompt.rstrip().endswith("DATOS Y REDES DE SISTEMA ACOSTA")
+    # Prueba real del 11/12: con «SERVICIOS INTEGRALES LOPEZ MORENO» la IA
+    # proponía «LOPEZ MORENO» solo, que también es el nombre de mucha gente.
+    assert 'ni solo apellidos ("Acosta", "López Moreno")' in prompt
 
 
 def test_el_esquema_estricto_pide_las_entidades() -> None:

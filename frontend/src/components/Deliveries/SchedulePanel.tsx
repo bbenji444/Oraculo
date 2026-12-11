@@ -2,13 +2,13 @@
  * Horario de las corridas y envío del reporte (ADR-0040).
  *
  * Benji, 06/11/2026: un solo horario para todos, que maneja el administrador.
- * A cada hora se hace una corrida **nueva** (búsqueda + IA + PDF) con lo
+ * A cada hora se hace una corrida **nueva** (búsqueda + PDF) con lo
  * publicado desde la hora anterior, y su reporte se manda a todos los
  * destinatarios activos. Agregar las 19:00 entre las 15:00 y las 23:00 crea
  * un reporte de 15:00 a 19:00, y el de las 23:00 pasa a cubrir de 19:00 a 23:00.
  *
  * Los cambios se arman aquí y se guardan con «Guardar horario»; aplican en el
- * minuto siguiente. Cada hora extra cuesta una corrida: se avisa cuánto.
+ * minuto siguiente. Sin costos (Benji, 11/12/2026: eso solo va en la bitácora).
  *
  * No hace: no manda nada (eso pasa en el servidor al terminar cada corrida).
  */
@@ -22,23 +22,12 @@ import { HudChip } from '../ui/HudChip';
 import { HudPanel } from '../ui/HudPanel';
 import { HudSwitch } from '../ui/HudSwitch';
 import { whenLabel } from './labels';
-import { DAYS, daysLabel, scheduleProblem, sortTimes, weeklyCost, WORKDAYS } from './schedule';
+import { DAYS, daysLabel, scheduleProblem, sortTimes, WORKDAYS } from './schedule';
 import { Icon } from '../ui/Icon';
 
 const SOURCE = 'monitor.corrida_fgr';
 // Hora que propone el campo «Agregar hora» al abrir la pantalla.
 const DEFAULT_NEW_TIME = '19:00';
-
-const usd = new Intl.NumberFormat('es-MX', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 2,
-});
-const usdRun = new Intl.NumberFormat('es-MX', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 3,
-});
 
 function Chip({
   on,
@@ -82,7 +71,6 @@ function ScheduleEditor({ schedule }: { schedule: Schedule }) {
   const sorted = sortTimes(times);
   const dirty = !sameSchedule({ times, days }, schedule);
   const problem = scheduleProblem(sorted, schedule.limits);
-  const cost = weeklyCost(sorted, days, schedule.average_run_cost_usd);
   const extra = sorted.length - schedule.times.length;
 
   function toggleDay(value: number) {
@@ -202,14 +190,7 @@ function ScheduleEditor({ schedule }: { schedule: Schedule }) {
             {sorted.length} {sorted.length === 1 ? 'corrida' : 'corridas'} al día
           </b>{' '}
           · {daysLabel(days)}
-          {cost !== null && <> · ≈ {usd.format(cost)} a la semana en IA</>}
         </p>
-        {schedule.average_run_cost_usd !== null && (
-          <p className="mt-1 text-xs text-slate-400">
-            Cada hora extra es una corrida más (≈ {usdRun.format(schedule.average_run_cost_usd)}{' '}
-            cada una, promedio de las últimas dos semanas).
-          </p>
-        )}
         {dirty && extra > 0 && (
           <p className="mt-1 text-xs text-amber-300">
             {extra === 1

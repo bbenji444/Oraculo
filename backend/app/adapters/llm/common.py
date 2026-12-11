@@ -38,7 +38,6 @@ from app.domain.enrichment import ConceptBrief, ConceptJudgement, Enrichment
 from app.domain.entity_extraction import RawProposal
 from app.domain.geocoding import Mention, MentionRole
 from app.domain.region import RegionLevel
-from app.domain.term_suggestions import calm_shouting
 
 # v2 (21/10/2026): pide el municipio de cada colonia o calle, marca al menos
 # un lugar del hecho y fecha el hecho original en avances de casos (ADR-0020).
@@ -166,21 +165,21 @@ def _concept_line(concept: ConceptBrief) -> str:
     # ADR-0109 (D4): en un concepto abierto manda lo que escribió el analista y
     # las frases son solo pista.
     if _is_open(concept):
-        # En mayúsculas todo parece nombre propio (calm_shouting, 10/12/2026).
         line = (
-            f"{head} Lo que busca el analista: {calm_shouting(concept.description)} "
+            f"{head} Lo que busca el analista: {concept.description} "
             f"(frases de búsqueda, solo como pista: {terms})"
         )
         # ADR-0114: la entidad que pidió («hacker Eternal») es condición.
         if concept.required_terms:
             line += f" Debe hablar de: {', '.join(concept.required_terms)}."
         else:
-            # Sin entidad es un tema general: con «datos y redes de sistema
-            # acosta» la IA exigía que las notas nombraran a «Sistema Acosta»
-            # y dejó 0 relevantes de 357 notas del tema (Benji, 10/12/2026).
+            # Las frases no son el pedido: si nombró a una empresa, una nota
+            # del tema que no la nombra no sirve. El 10/12/2026 decía «es un
+            # tema general» y pasaron hackeos a LG y Nestlé como relevantes
+            # para «DATOS Y REDES DE SISTEMA ACOSTA» (Benji, 11/12/2026).
             line += (
-                " Es un tema general: juzga por el tema y no exijas que la nota nombre"
-                " a una persona, empresa o sistema en particular."
+                " Si lo que busca nombra a una empresa, persona, sistema o grupo en"
+                " particular, la nota debe tratar de ese; si es un tema, basta el tema."
             )
         return line
     return f"{head} {concept.description} (palabras clave: {terms})"
@@ -514,9 +513,12 @@ def to_labels(
 # («hacker» no es «hackeo»), los devuelve en ``entities`` y los pone en
 # todas las frases. v4 (10/12/2026): ante la duda, sin nombres propios; un
 # tema general no vuelve obligatoria una palabra que solo podría ser nombre.
+# v5 (11/12/2026): al revés que v4, ante la duda es nombre. Con v4, «DATOS Y
+# REDES DE SISTEMA ACOSTA» (una empresa de la CDMX) se buscó como el tema
+# «robo de datos» y el expediente se llenó de hackeos a otras empresas.
 # Las anteriores se quedan en prompts/ como histórico. Cambiar esta versión
 # no invalida ninguna caché: solo queda en la bitácora.
-TERMS_PROMPT_VERSION = "terms_v4"
+TERMS_PROMPT_VERSION = "terms_v5"
 TERMS_PROMPT_PATH = Path(__file__).parent / "prompts" / f"{TERMS_PROMPT_VERSION}.md"
 # 12 frases cortas, 6 exclusiones, un nombre y unas cuantas entidades son
 # ~200 tokens; 600 dejan margen sin pagar respuestas desbocadas.
@@ -542,7 +544,7 @@ class TermsOut(BaseModel):
 
 
 def build_terms_prompt(request: TermSuggestionRequest) -> str:
-    """Llena la plantilla ``terms_v4`` con lo que busca el analista.
+    """Llena la plantilla ``terms_v5`` con lo que busca el analista.
 
     Args:
         request: Descripción y topes.

@@ -2,15 +2,16 @@
  * Centro de mando (diseño «Centro de mando», 27/10/2026): la búsqueda abajo
  * al centro, escrita como una orden que se lee de corrido:
  *
- *   Rastrear [01 FGR] en [02 Jalisco] durante [03 los últimos 7 días] vía [04 2 fuentes gratis]
+ *   Rastrear [01 FGR] en [02 Jalisco] durante [03 los últimos 7 días] vía [04 Fuente]
  *
  * Cada parte entre corchetes se toca y sube una tarjeta para cambiarla (los
  * mismos controles del diseño 2). Sin concepto es la «búsqueda general»: se
  * busca lo escrito en la barra de arriba, como en Google, y «Iniciar barrido»
- * hace lo mismo que su «Buscar» (Benji, 11/12/2026). A la derecha, el costo estimado con cifras
- * que corren y el botón «Iniciar barrido» con aro de carga y onda expansiva.
+ * hace lo mismo que su «Buscar» (Benji, 11/12/2026). A la derecha, qué falta
+ * para lanzar (sin costos: solo los ve un superusuario en la bitácora) y el
+ * botón «Iniciar barrido» con aro de carga y onda expansiva.
  * Abajo, las consultas recientes y la última corrida automática para
- * reabrirlas sin costo, y arriba el reloj de la Ciudad de México con la cuenta
+ * reabrirlas sin volver a buscar, y arriba el reloj de la Ciudad de México con la cuenta
  * regresiva a la próxima corrida automática.
  *
  * La consola cambia según la consulta:
@@ -46,7 +47,6 @@ import { SourceSwitches } from '../Explore/SourceSwitches';
 import { KeepQuickSearch, QuickSearchBar } from '../Explore/QuickSearchBar';
 import { useQuickInput } from '../Explore/useQuickInput';
 import { useSearchLauncher } from '../Explore/useSearchLauncher';
-import { CountUp } from '../ui/CountUp';
 import { CancelSearchButton } from './CancelSearchButton';
 import { MissionProgress, StageRail } from './MissionProgress';
 import { TrackPicker } from './TrackPicker';
@@ -95,14 +95,6 @@ const SCOPE_BLIPS: readonly (readonly [number, number])[] = [
 // Búsquedas recientes en la consola (además de la corrida): con más, las
 // fichas ya no caben completas en un renglón.
 const DOCK_RECENTS = 2;
-
-// Color (RGB) de cada lámina del costo: los mismos tonos del expediente.
-const COST_TONE = {
-  queries: '0 210 255',
-  free: '56 189 248',
-  paid: '167 139 250',
-  llm: '52 211 153',
-} as const;
 
 /** Si la tecla llegó mientras se escribe en un campo (no es un atajo). */
 function isTyping(target: EventTarget | null): boolean {
@@ -214,9 +206,7 @@ function MissionSentence({ launcher }: { launcher: Launcher }) {
         // Benji pidió que dijera solo «Fuente»; el detalle queda al pasar el mouse.
         value="Fuente"
         detail={
-          launcher.sources.data
-            ? sourcesLabel(launcher.sources.data, launcher.providers ?? [])
-            : 'las fuentes de siempre'
+          launcher.sources.data ? sourcesLabel(launcher.providers ?? []) : 'las fuentes de siempre'
         }
         empty={launcher.noSources}
       />
@@ -290,28 +280,6 @@ function SlotEditor({ launcher }: { launcher: Launcher }) {
   );
 }
 
-/** Una cifra del costo en su lámina; «—» mientras no hay consulta armada. */
-function CostFigure({
-  label,
-  value,
-  tone,
-  format,
-}: {
-  label: string;
-  value: number | undefined;
-  tone: string;
-  format?: (value: number) => string;
-}) {
-  return (
-    <div className="mando-cost" style={{ '--tone': tone } as CSSProperties}>
-      <dt className="mando-cost-label">{label}</dt>
-      <dd className="mando-clock mando-cost-value">
-        {value === undefined ? '—' : <CountUp value={value} format={format} />}
-      </dd>
-    </div>
-  );
-}
-
 /**
  * La búsqueda general: sin concepto, se lanza lo escrito en la barra, como en
  * Google (Benji, 11/12/2026). `null` cuando hay un concepto elegido.
@@ -323,20 +291,26 @@ interface GeneralMode {
   empty: boolean;
 }
 
-/** Lo que costaría la consulta, con cifras que corren al cambiar. */
-function CostReadout({ launcher, general }: { launcher: Launcher; general: GeneralMode | null }) {
+/**
+ * Qué falta para lanzar, en una línea. Sin cifras de costo ni de cómo se busca:
+ * eso solo lo ve un superusuario en la bitácora (Benji, 11/12/2026: «no quiero
+ * que me muestres para nada cuánto nos está costando la inteligencia
+ * artificial»).
+ */
+function LaunchNote({ launcher, general }: { launcher: Launcher; general: GeneralMode | null }) {
   const { input, estimate, noSources } = launcher;
-  const data = input ? estimate.data : undefined;
-  let note: { text: string; alarm: boolean } | null = null;
+  // La búsqueda general no se estima: las cifras de un concepto oculto que
+  // quedó elegido (búsqueda rápida reabierta) no son las de lo que se lanza.
+  const data = input && !general ? estimate.data : undefined;
+  let note: { text: string; alarm: boolean };
   if (general) {
-    // La búsqueda rápida no se estima antes: la IA arma las frases al lanzarla.
     note = {
       text: noSources
         ? 'Enciende al menos una fuente.'
         : general.empty
           ? 'Escribe arriba lo que buscas.'
           : general.ready
-            ? 'La IA arma las búsquedas con lo que escribiste.'
+            ? 'Listo para buscar.'
             : // Con texto y fuentes, lo único que falta es completar las fechas.
               'Elige las dos fechas de «Cuándo».',
       alarm: false,
@@ -349,38 +323,24 @@ function CostReadout({ launcher, general }: { launcher: Launcher; general: Gener
   } else if (estimate.error) {
     note = { text: estimate.error.message, alarm: true };
   } else if (!data) {
-    note = { text: 'Calculando costo…', alarm: false };
+    note = { text: 'Revisando la consulta…', alarm: false };
   } else if (data.over_limit) {
     note = {
-      text: `Se pasaría el tope mensual (${String(data.credits_month)} de ${String(data.credits_limit)}).`,
+      text: 'Se llegó al límite de búsquedas del mes. Avisa al administrador.',
       alarm: true,
     };
   } else if (!data.llm.configured) {
-    note = { text: 'Falta la llave de la IA en el servidor.', alarm: true };
+    note = { text: 'El servidor no está listo para buscar. Avisa al administrador.', alarm: true };
+  } else {
+    note = { text: 'Listo para buscar.', alarm: false };
   }
   return (
-    <div aria-live="polite" className="space-y-1.5">
-      <dl className="mando-cost-list">
-        <CostFigure label="Consultas" value={data?.queries.length} tone={COST_TONE.queries} />
-        {/* De pago en violeta: el naranja no va con la consola (Benji, 27/10/2026). */}
-        <CostFigure
-          label="Créditos"
-          value={data?.credits}
-          tone={data && data.credits > 0 ? COST_TONE.paid : COST_TONE.free}
-        />
-        <CostFigure
-          label="IA máximo"
-          value={data?.llm.max_cost_usd}
-          tone={COST_TONE.llm}
-          format={(value) => `$${value.toFixed(3)}`}
-        />
-      </dl>
-      {note && (
-        <p className={`text-[11px] leading-snug ${note.alarm ? 'text-rose-300' : 'text-sky-200'}`}>
-          {note.text}
-        </p>
-      )}
-    </div>
+    <p
+      aria-live="polite"
+      className={`text-[11px] leading-snug ${note.alarm ? 'text-rose-300' : 'text-sky-200'}`}
+    >
+      {note.text}
+    </p>
   );
 }
 
@@ -425,7 +385,7 @@ function LaunchButton({ launcher, general }: { launcher: Launcher; general: Gene
   );
 }
 
-/** Consultas recientes y la última corrida automática, para reabrirlas sin costo. */
+/** Consultas recientes y la última corrida automática, para reabrirlas sin volver a buscar. */
 function RecentMissions() {
   const history = useSearchHistory();
   const restoreSearch = useExplorerStore((s) => s.restoreSearch);
@@ -451,7 +411,7 @@ function RecentMissions() {
     <div className="mando-recents-row">
       <span
         className="hud-kpi-label shrink-0"
-        title="Abre los resultados guardados de una corrida o de una búsqueda anterior, sin volver a buscar ni gastar"
+        title="Abre los resultados guardados de una corrida o de una búsqueda anterior, sin volver a buscar"
       >
         Anteriores
       </span>
@@ -545,9 +505,7 @@ function LaunchingPanel({ general }: { general: boolean }) {
       <div className="space-y-4">
         <p role="status" className="quick-pending text-[13.5px] font-semibold text-slate-50">
           <span aria-hidden="true" className="quick-pending__dot" />
-          {general
-            ? 'La IA está armando la búsqueda con lo que escribiste…'
-            : 'Lanzando la consulta…'}
+          {general ? 'Preparando la búsqueda con lo que escribiste…' : 'Lanzando la consulta…'}
         </p>
         <StageRail current={0} failed={false} />
       </div>
@@ -589,13 +547,30 @@ export function MissionDock({ active }: MissionDockProps) {
   const lastQuick = useQuickSearchStore((s) => s.last);
   const draft = useQuickSearchStore((s) => s.draft);
   const quickInput = useQuickInput(draft, launcher.quickProviders);
+  const conceptIds = useExplorerStore((s) => s.conceptIds);
+  const visibleConcepts = useConcepts().data;
+  // El concepto oculto de una búsqueda rápida reabierta no cuenta como
+  // elegido: no sale en la lista y relanzarlo repetiría sus frases viejas.
+  const chosenVisible = visibleConcepts
+    ? conceptIds.filter((id) => visibleConcepts.some((c) => c.id === id)).length
+    : conceptIds.length;
   const general: GeneralMode | null =
-    useExplorerStore((s) => s.conceptIds.length) === 0
-      ? { ready: quickInput !== null, empty: draft.trim() === '' }
-      : null;
+    chosenVisible === 0 ? { ready: quickInput !== null, empty: draft.trim() === '' } : null;
   // Al ajustar una búsqueda rápida, su texto vuelve a la barra para corregirlo.
-  const quickText =
-    editing && lastQuick && lastQuick.searchId === search?.search_id ? lastQuick.text : '';
+  // Reabierta desde «Anteriores» o el historial, el texto es el nombre de su
+  // concepto oculto (ADR-0113), y se relanza con las reglas de hoy (Benji,
+  // 11/12/2026: «DATOS Y REDES DE SISTEMA ACOSTA» volvía a sus frases de v4).
+  const hiddenText =
+    search &&
+    visibleConcepts &&
+    search.concepts.every((c) => !visibleConcepts.some((v) => v.id === c.id))
+      ? (search.concepts[0]?.name ?? '')
+      : '';
+  const quickText = !editing
+    ? ''
+    : lastQuick && lastQuick.searchId === search?.search_id
+      ? lastQuick.text
+      : hiddenText;
 
   // El lanzamiento acaba cuando llega la búsqueda nueva: desde ahí manda su avance.
   useEffect(() => {
@@ -683,9 +658,7 @@ export function MissionDock({ active }: MissionDockProps) {
         <span className="mando-kicker">
           {search.status === 'cancelled' ? 'Consulta cancelada' : 'Consulta activa'}
         </span>
-        <p className="min-w-0 flex-1 truncate text-[13px] text-slate-100">
-          {missionLabel(search)} · {search.results_count} notas
-        </p>
+        <p className="min-w-0 flex-1 truncate text-[13px] text-slate-100">{missionLabel(search)}</p>
         <KeepQuickSearch searchId={search.search_id} />
         <button
           type="button"
@@ -760,6 +733,7 @@ export function MissionDock({ active }: MissionDockProps) {
             // Otra búsqueda rápida que ajustar: la barra arranca con su texto.
             key={quickText}
             formId={QUICK_FORM_ID}
+            submitButton={false}
             providers={launcher.quickProviders}
             busy={launcher.busy}
             initialText={quickText}
@@ -781,7 +755,7 @@ export function MissionDock({ active }: MissionDockProps) {
             )}
           </div>
           <div className="mando-console-launch">
-            <CostReadout launcher={launcher} general={general} />
+            <LaunchNote launcher={launcher} general={general} />
             <LaunchButton launcher={launcher} general={general} />
           </div>
         </div>

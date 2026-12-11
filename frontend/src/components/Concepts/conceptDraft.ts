@@ -24,11 +24,11 @@ export const MODE_COPY: Record<QueryMode, ModeCopy> = {
     explanation: null,
     descriptionLabel: '¿Qué noticias quieres seguir?',
     descriptionHint:
-      'Escríbelo como se lo contarías a un colega. La IA juzga cada nota contra este texto.',
+      'Escríbelo como se lo contarías a un colega. Cada nota se revisa contra este texto.',
     keywordsLabel: 'Frases de búsqueda',
     // 12 = OPEN_MAX_PHRASES del backend: cada frase es una consulta.
     keywordsHint:
-      'Opcional: si las dejas vacías, la IA las propone al guardar. Cada frase es una búsqueda (hasta 12), mejor de 2 o 3 palabras: «roban autos», «hallan fosa».',
+      'Opcional: si las dejas vacías, se proponen solas al guardar. Cada frase es una búsqueda (hasta 12), mejor de 2 o 3 palabras: «roban autos», «hallan fosa».',
   },
   exact: {
     // Solo los que ya existían (FGR, subdivisiones): los nuevos son abiertos.

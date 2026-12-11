@@ -108,7 +108,7 @@ export function scheduleProblem(times: readonly string[], limits: ScheduleLimits
   const sorted = sortTimes(times);
   if (sorted.length === 0) return 'Agrega al menos una hora.';
   if (sorted.length > limits.max_runs_per_day) {
-    return `Máximo ${String(limits.max_runs_per_day)} horas al día: cada hora es una corrida con IA.`;
+    return `Máximo ${String(limits.max_runs_per_day)} horas al día: cada hora es un reporte nuevo.`;
   }
   if (sorted.length === 1) return null;
   for (const [index, time] of sorted.entries()) {

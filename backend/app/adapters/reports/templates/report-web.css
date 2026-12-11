@@ -31,15 +31,6 @@
     display: none !important;
   }
 
-  /* En el celular, la tabla de proveedores (6 columnas) se desliza sola en
-     lugar de ensanchar toda la página. */
-  @media (max-width: 600px) {
-    .web table.grid {
-      display: block;
-      overflow-x: auto;
-    }
-  }
-
   /* La portada oscura llega a las orillas de la hoja. */
   .web .cover {
     margin: 0 -18px;

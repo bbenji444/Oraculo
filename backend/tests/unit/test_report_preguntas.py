@@ -89,11 +89,17 @@ def test_una_ficha_por_estado_con_su_delito_y_su_hecho() -> None:
     assert chihuahua.main_category in {"Armas y explosivos", "Otros"}
 
 
-def test_confianza_y_precision_suman_el_total() -> None:
+def test_la_precision_suma_el_total_y_no_hay_confianza_de_la_ia() -> None:
     trust = reliability(NOTES)
 
-    assert [b.name for b in trust.confidence] == ["ALTA", "MEDIA", "BAJA"]
-    assert sum(b.count for b in trust.confidence) == len(NOTES)
+    # Sin la confianza de la IA: el reporte no dice cómo se hizo (Benji, 11/12/2026).
+    assert not hasattr(trust, "confidence")
+    assert [b.name for b in trust.precision] == [
+        "Lugar preciso",
+        "Solo estado",
+        "Solo país",
+        "Sin ubicación",
+    ]
     assert sum(b.count for b in trust.precision) == len(NOTES)
     # La nota sin lugar cuenta como «Sin ubicación».
     assert trust.precision[-1].count == 1
@@ -105,6 +111,10 @@ def test_cada_pregunta_lleva_su_conclusion() -> None:
     assert "concentra" in view.lines.crimes
     assert view.lines.places.startswith("Chihuahua encabeza con 2 notas")
     assert "momento con más notas" in view.lines.timing
+    precise = view.trust.precision[0].count
+    assert view.lines.trust == (
+        f"{precise} de 4 notas con lugar preciso; {view.trust.outlets} medios distintos."
+    )
     assert view.no_state_percent == 25
 
 

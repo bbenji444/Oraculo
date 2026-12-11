@@ -53,7 +53,7 @@ describe('fechas en hora de la Ciudad de México', () => {
 describe('avance de una búsqueda', () => {
   it('cada etapa suma y la IA avanza por notas resumidas', () => {
     expect(stageProgress({ stage: 'query' }, 'running')).toEqual({
-      label: 'Consultando proveedores',
+      label: 'Buscando notas',
       percent: 13,
     });
     expect(stageProgress({ stage: 'enrich', articles: 20, enriched: 10 }, 'running').percent).toBe(

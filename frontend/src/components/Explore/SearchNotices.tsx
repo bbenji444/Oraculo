@@ -9,8 +9,12 @@
  * después: sin ellos el analista no sabía por qué no salían Facebook, X ni
  * YouTube (revisión del 18/11/2026).
  *
+ * Solo los ve un superusuario: hablan de créditos y de cómo se buscó, y eso
+ * no se le muestra a nadie más (Benji, 11/12/2026).
+ *
  * No hace: no pide datos ni decide los textos (los manda el servidor).
  */
+import { useMe } from '../../hooks/useAuth';
 import { type Search, searchNotices } from '../../services/searches';
 import { useQuickSearchStore } from '../../store/quickSearch';
 import { Icon } from '../ui/Icon';
@@ -28,8 +32,9 @@ interface SearchNoticesProps {
  */
 export function SearchNotices({ search, className = '' }: SearchNoticesProps) {
   const launched = useQuickSearchStore((s) => s.last);
+  const superuser = useMe().data?.role === 'superuser';
   const notices = searchNotices(search, launched);
-  if (notices.length === 0) return null;
+  if (!superuser || notices.length === 0) return null;
   return (
     <ul aria-label="Avisos de la búsqueda" className={`space-y-0.5 ${className}`}>
       {notices.map((notice) => (

@@ -5,6 +5,11 @@
  * aquí se vuelven frases para un analista: «Benji vio la llave de API de
  * Pepe». Los nombres salen de la lista de personas de «Accesos».
  *
+ * Es el único lugar donde se ve lo que costó cada búsqueda (créditos y dólares
+ * de la IA): la pantalla es solo de superusuarios (Benji, 11/12/2026: «eso
+ * déjalo únicamente para los superusuarios y en la parte específica de la
+ * bitácora»).
+ *
  * No hace: no pide datos al servidor ni decide qué se ve (solo superusuarios).
  */
 import type { AuditEvent, AuditGroup } from '../../services/access';
@@ -121,6 +126,32 @@ function quoted(value: string | null): string {
   return value ? `«${value}»` : '';
 }
 
+// Decimales de los dólares: la IA cuesta centésimas de centavo por llamada.
+const USD_DECIMALS = 4;
+
+/**
+ * Lo que costó una acción, con los datos que guardó el servidor: créditos de
+ * los proveedores y dólares de la IA (`costo_ia_usd`, `costo_usd` o `cost_usd`).
+ *
+ * @example costOf({ creditos: 1, costo_ia_usd: 0.042 }) // '1 crédito · IA 0.0420 USD'
+ */
+export function costOf(details: Record<string, unknown>): string | null {
+  const credits = typeof details.creditos === 'number' ? details.creditos : null;
+  const usd = [details.costo_ia_usd, details.costo_usd, details.cost_usd].find(
+    (value): value is number => typeof value === 'number',
+  );
+  const parts = [
+    credits === null ? null : `${String(credits)} ${credits === 1 ? 'crédito' : 'créditos'}`,
+    usd === undefined ? null : `IA ${usd.toFixed(USD_DECIMALS)} USD`,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/** Junta los datos cortos de un registro; null si no hay ninguno. */
+function joined(...parts: (string | null)[]): string | null {
+  return parts.filter(Boolean).join(' · ') || null;
+}
+
 /** Arma la frase de un registro. */
 export function describeAudit(event: AuditEvent, people: readonly AuditPerson[]): AuditLine {
   const byName = new Map(people.map((p) => [p.username, p.display_name]));
@@ -193,10 +224,10 @@ export function describeAudit(event: AuditEvent, people: readonly AuditPerson[])
       const notes = typeof d.notas === 'number' ? `${String(d.notas)} notas` : null;
       const days =
         text(d.desde) && text(d.hasta) ? `${String(d.desde)} a ${String(d.hasta)}` : null;
-      return line(`${who} terminó una búsqueda`, [notes, days].filter(Boolean).join(' · ') || null);
+      return line(`${who} terminó una búsqueda`, joined(notes, days, costOf(d)));
     }
     case 'search.reprocessed':
-      return line(`${who} volvió a pasar notas por la IA`);
+      return line(`${who} volvió a pasar notas por la IA`, costOf(d));
     case 'search.deleted':
       return line(`${who} quitó una búsqueda del historial`);
     case 'search.restored':
@@ -204,7 +235,10 @@ export function describeAudit(event: AuditEvent, people: readonly AuditPerson[])
     case 'provider.query_executed':
       return line(
         `${who} consultó ${text(d.proveedor) ?? 'una fuente'}`,
-        typeof d.resultados === 'number' ? `${String(d.resultados)} resultados` : null,
+        joined(
+          typeof d.resultados === 'number' ? `${String(d.resultados)} resultados` : null,
+          costOf(d),
+        ),
       );
     case 'schedule.updated':
       return line(`${who} cambió el horario de las corridas`);
@@ -226,14 +260,14 @@ export function describeAudit(event: AuditEvent, people: readonly AuditPerson[])
       return line(`${who} agregó una entidad a un caso`);
     case 'case.entities_extracted':
     case 'entities.extract':
-      return line(`${who} sacó entidades de una nota con IA`);
+      return line(`${who} sacó entidades de una nota con IA`, costOf(d));
     case 'concept.terms_suggested': {
       // ADR-0109: la IA propuso frases; el concepto se guarda aparte (o no).
       const asked = text(d.descripcion);
       const phrases = Array.isArray(d.frases) ? `${String(d.frases.length)} frases` : null;
       return line(
         `${who} pidió a la IA las frases de un concepto${asked ? ` («${asked}»)` : ''}`,
-        text(d.error) ?? phrases,
+        text(d.error) ?? joined(phrases, costOf(d)),
         text(d.error) !== null,
       );
     }

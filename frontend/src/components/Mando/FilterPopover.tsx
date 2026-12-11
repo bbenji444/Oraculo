@@ -12,8 +12,8 @@
  * - **Estado**: lista desplegable;
  * - **Ubicación**: todas, dentro de la región, fuera o sin lugar;
  * - **No relevantes**: incluirlas o no. Solo suma las cercanas (del mismo
- *   tema) y las que la IA no leyó; las que descartó la IA tienen su propio
- *   botón en el expediente («Ver las N que descartó la IA»).
+ *   tema) y las que aún no se revisan; las descartadas tienen su propio
+ *   botón en el expediente («Ver las N descartadas»).
  *
  * El botón dice cuántos filtros hay puestos («Filtro · 2»). Se cierra con
  * «Listo», con Esc o con un clic en el fondo oscuro.
@@ -201,11 +201,11 @@ export function FilterPopover({ articles, platformArticles = articles }: FilterP
               <div className="flex items-center justify-between gap-3 border-t border-sky-400/10 pt-3">
                 <span className="text-[11.5px] text-slate-300">
                   Incluir las no relevantes
-                  {/* Qué suma y qué no (ADR-0117): las que descartó la IA van
-                      con su propio botón, junto al conteo del expediente. */}
+                  {/* Qué suma y qué no (ADR-0117): las descartadas van con su
+                      propio botón, junto al conteo del expediente. */}
                   <span className="mt-0.5 block text-[10.5px] text-slate-500">
-                    Suma las cercanas (del mismo tema) y las que la IA no leyó. Las que descartó la
-                    IA se ven con «Ver las … que descartó la IA», junto al conteo.
+                    Suma las cercanas (del mismo tema) y las que aún no se revisan. Las descartadas
+                    se ven con «Ver las … descartadas», junto al conteo.
                   </span>
                 </span>
                 <HudSwitch

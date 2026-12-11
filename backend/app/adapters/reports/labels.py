@@ -25,6 +25,8 @@ PRECISION_LABEL = {
     "country": "Solo país",
     "unknown": "Sin ubicación",
 }
+# Solo para el campo «proveedores» del CSV y el GeoJSON: el reporte (PDF y en
+# pantalla) no nombra proveedores (Benji, 11/12/2026).
 PROVIDER_LABEL = {
     "searchapi": "Google News (SearchApi)",
     "indice_local": "Índice local (GDELT y medios mexicanos)",
@@ -62,18 +64,6 @@ def mexico_time(value: datetime | None) -> str:
     if value is None:
         return "sin hora"
     return value.astimezone(MEXICO_CITY).strftime("%H:%M")
-
-
-def provider_name(value: str) -> str:
-    """Nombre de una fuente para el reporte ("Google News RSS").
-
-    Args:
-        value: Id de la fuente (``searches.providers``).
-
-    Returns:
-        El nombre, o el id si no se conoce.
-    """
-    return PROVIDER_LABEL.get(value, value)
 
 
 def mexico_date(value: date) -> str:

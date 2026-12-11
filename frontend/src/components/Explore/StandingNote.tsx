@@ -1,8 +1,9 @@
 /**
  * Marca y razón de una nota que no es relevante del todo (ADR-0117): «Por
- * confirmar», «Cercana», «Descartada por la IA» o «Sin revisar», y en letra
- * chica por qué lo dijo la IA («Por qué no: habla de otro hacker»). También
- * el botón «Ver las N que descartó la IA» (`DiscardedToggle`).
+ * confirmar», «Cercana», «Descartada» o «Sin revisar», y en letra chica por
+ * qué («Por qué no: habla de otro hacker»). También el botón «Ver las N
+ * descartadas» (`DiscardedToggle`). Sin decir cómo se juzgó (Benji,
+ * 11/12/2026: eso solo va en la bitácora).
  *
  * Benji pidió que «No relevantes» no fuera basura y que se entienda por qué
  * cada nota quedó fuera; la razón de la IA ya llegaba de la API, pero no se
@@ -16,17 +17,17 @@ import { discardedToggleLabel, hiddenAllMessage, type StandingNote } from './rel
 
 // Ayuda del botón: por qué existen y por qué conviene revisarlas.
 const DISCARDED_HINT =
-  'La IA dijo que no son de lo que se buscó. Muchas veces solo leyó el título y se ' +
-  'equivoca: se ven con la marca «Descartada por la IA» y su razón.';
+  'Parece que no son de lo que se buscó, pero muchas veces solo se leyó el título y ' +
+  'puede ser un error: se ven con la marca «Descartada» y su razón.';
 
 interface DiscardedToggleProps {
-  /** Cuántas descartó la IA (`discardedCount`); con 0 no hay botón. */
+  /** Cuántas se descartaron (`discardedCount`); con 0 no hay botón. */
   count: number;
   className?: string;
 }
 
 /**
- * Botón discreto «Ver las N que descartó la IA» / «Ocultar…»: muestra en la
+ * Botón discreto «Ver las N descartadas» / «Ocultar…»: muestra en la
  * lista, la cronología y el globo las notas ajenas, que ni «Incluir las no
  * relevantes» suma (revisión del 18/11/2026: entre ellas caían las notas
  * correctas de «hacker Eternal»).
@@ -98,9 +99,9 @@ interface HiddenAllNoticeProps {
 }
 
 /**
- * Aviso grande cuando la búsqueda trajo notas pero la IA no dejó ninguna a la
+ * Aviso grande cuando la búsqueda trajo notas pero no quedó ninguna a la
  * vista, con un botón para verlas todas (cercanas y descartadas, cada una con
- * su marca y la razón de la IA). Sin él, el expediente se veía vacío y
+ * su marca y su razón). Sin él, el expediente se veía vacío y
  * parecía que la búsqueda no funcionó (Benji, 10/12/2026).
  *
  * @param props Las notas de la búsqueda.
@@ -115,8 +116,8 @@ export function HiddenAllNotice({ articles }: HiddenAllNoticeProps) {
     <div role="status" className="hidden-all-notice">
       <p>{message}</p>
       <p className="hidden-all-notice__hint">
-        Muchas veces la IA solo leyó el título y se equivoca. Revísalas: cada una dice por qué quedó
-        fuera.
+        Muchas veces solo se leyó el título y puede ser un error. Revísalas: cada una dice por qué
+        quedó fuera.
       </p>
       <button
         type="button"

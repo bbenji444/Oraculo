@@ -126,7 +126,8 @@ describe('FilterPopover', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filtro' }));
     const dialog = screen.getByRole('dialog', { name: 'Filtrar el expediente' });
     expect(dialog.textContent).not.toMatch(/no tienen nada que ver|no tratan del tema/);
-    expect(dialog.textContent).toContain('que descartó la IA');
+    expect(dialog.textContent).toContain('descartadas');
+    expect(dialog.textContent).not.toContain('la IA');
   });
 
   it('sin más de una plataforma no hay sección «Plataforma»', () => {

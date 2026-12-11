@@ -45,7 +45,7 @@ import { useTimelineStore } from '../../store/timeline';
 import { NARROW_MAX_WIDTH } from '../../map/framing';
 import { wallCaseFromHash } from '../../map/muro/orbit';
 import { DOSSIER_RESERVE_PX, MandoPanels } from '../Mando/MandoPanels';
-import { isMandoMode } from '../Mando/mission';
+import { endedEmpty, isMandoMode } from '../Mando/mission';
 import { PlatformTabs } from '../Mando/PlatformTabs';
 import { ScanOverlay } from '../Mando/ScanOverlay';
 import { CasesOnGlobe } from './CasesOnGlobe';
@@ -163,7 +163,14 @@ export function ExplorePage({ active = true }: ExplorePageProps) {
   const insets = mando
     ? {
         left: 0,
-        right: wide && hasResults && dossierOpen && !inWall ? DOSSIER_RESERVE_PX : 0,
+        // La tarjeta «Sin noticias» ocupa el lugar del expediente.
+        right:
+          wide &&
+          (hasResults || (search !== undefined && endedEmpty(search))) &&
+          dossierOpen &&
+          !inWall
+            ? DOSSIER_RESERVE_PX
+            : 0,
         bottom: wide && !inWall ? dockHeight : 0,
       }
     : { left: columnShown ? COLUMN_WIDTH_PX : 0, right: 0, bottom: 0 };

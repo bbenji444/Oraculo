@@ -1,10 +1,11 @@
 /**
  * Pestaña «Entidades» del detalle de un caso (Fase 9.4, historia H9.2).
  *
- * - Avance de la IA ("Analizando con IA: 5 de 8 notas") y lo gastado; se
- *   actualiza solo mientras haya notas en la cola.
- * - "Analizar N notas pendientes" con su costo estimado, para las que ya
- *   estaban antes de la 9.4 o fallaron.
+ * - Avance del análisis ("Analizando notas: 5 de 8 notas"); se actualiza
+ *   solo mientras haya notas en la cola. Sin costos (Benji, 11/12/2026: eso
+ *   solo va en la bitácora).
+ * - "Analizar notas" para las pendientes: las que ya estaban antes de la 9.4
+ *   o fallaron.
  * - Un filtro por estado: Por revisar, Confirmadas y Descartadas; solo lo
  *   confirmado llega al muro (9.6).
  * - Desde F12 (ADR-0107) cada estado se divide en grupos por tipo (Personas,
@@ -65,11 +66,6 @@ const BULK_ACTIONS: Record<ReviewStatus, { confirm: boolean; discard: boolean }>
 interface CaseEntitiesProps {
   caseId: string;
   canEdit: boolean;
-}
-
-/** "0.0038 USD". */
-function usd(value: number): string {
-  return `${value.toFixed(4)} USD`;
 }
 
 export function CaseEntities({ caseId, canEdit }: CaseEntitiesProps) {
@@ -174,9 +170,8 @@ export function CaseEntities({ caseId, canEdit }: CaseEntitiesProps) {
         {analysis && (
           <p aria-live="polite" className="text-xs text-slate-400">
             {analysis.queued > 0
-              ? `Analizando con IA: ${String(analysis.done)} de ${String(analysis.articles)} notas…`
-              : `IA: ${String(analysis.done)} de ${String(analysis.articles)} notas leídas`}
-            {` · ${usd(analysis.cost_usd)}`}
+              ? `Analizando notas: ${String(analysis.done)} de ${String(analysis.articles)} notas…`
+              : `${String(analysis.done)} de ${String(analysis.articles)} notas leídas`}
             {analysis.title_snippet > 0 &&
               ` · ${String(analysis.title_snippet)} solo con título y fragmento`}
           </p>
@@ -185,8 +180,7 @@ export function CaseEntities({ caseId, canEdit }: CaseEntitiesProps) {
       {canEdit && pending > 0 && analysis?.queued === 0 && (
         <div className="flex flex-wrap items-center gap-3 border-b border-sky-400/10 bg-sky-400/[0.03] px-5 py-2.5 text-xs text-slate-300">
           <span>
-            {pending} {pending === 1 ? 'nota sin analizar' : 'notas sin analizar'} (~
-            {usd(analysis.estimated_pending_cost_usd)})
+            {pending} {pending === 1 ? 'nota sin analizar' : 'notas sin analizar'}
           </span>
           <button
             type="button"
@@ -196,7 +190,7 @@ export function CaseEntities({ caseId, canEdit }: CaseEntitiesProps) {
             }}
             className="hud-btn hud-btn--solid hud-btn--sm"
           >
-            Analizar con IA
+            Analizar notas
           </button>
         </div>
       )}
@@ -298,7 +292,7 @@ export function CaseEntities({ caseId, canEdit }: CaseEntitiesProps) {
       {data?.items.length === 0 && (
         <p className="p-4 text-sm text-slate-400">
           {tab === 'suggested'
-            ? 'No hay nada por revisar. Al agregar noticias, la IA propone las personas, organizaciones, lugares y vehículos que mencionan.'
+            ? 'No hay nada por revisar. Al agregar noticias, el sistema propone las personas, organizaciones, lugares y vehículos que mencionan.'
             : 'Nada por aquí todavía.'}
         </p>
       )}

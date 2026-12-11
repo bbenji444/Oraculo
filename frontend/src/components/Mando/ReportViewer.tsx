@@ -47,7 +47,7 @@ function PdfButton({ searchId }: { searchId: string }) {
         onClick={() => {
           downloads.start('pdf');
         }}
-        title="Baja el reporte en PDF. El primero de cada búsqueda cuesta ~0.0003 USD de IA; los siguientes, nada."
+        title="Baja el reporte en PDF"
         className="hud-btn hud-btn--sm hud-btn--ghost w-full whitespace-nowrap"
       >
         <Icon name="download" />

@@ -37,7 +37,6 @@ import { DecodeText } from '../ui/DecodeText';
 import { HudButton } from '../ui/HudButton';
 import { HudPanel } from '../ui/HudPanel';
 import { Icon } from '../ui/Icon';
-import { formatUsd } from '../Explore/format';
 
 interface ConceptFormProps {
   /** Concepto a editar; sin él, se crea uno nuevo. */
@@ -184,8 +183,9 @@ export function ConceptForm({ concept, onSaved, onClose, embedded = false }: Con
               role="status"
               className="rounded-lg border border-sky-400/20 bg-sky-400/[0.06] px-3 py-2 text-xs text-slate-200"
             >
-              La IA propuso {proposal.keywords.length} frases ({formatUsd(proposal.cost_usd)}).
-              Quita las que no sirvan o agrega otras antes de guardar.
+              {/* Sin costo (Benji, 11/12/2026: eso solo va en la bitácora). */}
+              Se propusieron {proposal.keywords.length} frases. Quita las que no sirvan o agrega
+              otras antes de guardar.
             </p>
           )}
 
@@ -226,10 +226,10 @@ export function ConceptForm({ concept, onSaved, onClose, embedded = false }: Con
                   onClick={propose}
                 >
                   {suggest.isPending
-                    ? 'La IA está pensando…'
+                    ? 'Pensando…'
                     : draft.keywords.length > 0
                       ? 'Volver a proponer frases'
-                      : 'Proponer frases con la IA'}
+                      : 'Proponer frases'}
                 </HudButton>
                 {draft.keywords.length > 0 && (
                   <span className="text-[11px] text-slate-500">
@@ -276,7 +276,7 @@ export function ConceptForm({ concept, onSaved, onClose, embedded = false }: Con
               maxLength={80}
               aria-invalid={fields.name !== undefined}
               placeholder={
-                open ? 'Si lo dejas vacío, la IA lo pone' : 'Por ejemplo: Extorsión telefónica'
+                open ? 'Si lo dejas vacío, se pone solo' : 'Por ejemplo: Extorsión telefónica'
               }
               onChange={(event) => {
                 set('name', event.target.value);
@@ -353,7 +353,7 @@ export function ConceptForm({ concept, onSaved, onClose, embedded = false }: Con
           <div className="flex flex-wrap items-center gap-2 border-t border-sky-400/10 pt-5">
             <HudButton type="submit" variant="solid" disabled={saving}>
               {suggest.isPending
-                ? 'La IA está pensando…'
+                ? 'Pensando…'
                 : saving
                   ? 'Guardando…'
                   : concept

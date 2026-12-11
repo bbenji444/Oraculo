@@ -61,7 +61,7 @@ export function NewConceptButton({ className, onCreated }: NewConceptButtonProps
         onClick={() => {
           setOpen(true);
         }}
-        title="Escribe lo que quieres seguir y la IA propone las frases"
+        title="Escribe lo que quieres seguir y se proponen las frases"
         className={className}
       >
         + Nuevo concepto

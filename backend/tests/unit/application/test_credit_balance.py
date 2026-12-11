@@ -182,7 +182,9 @@ async def test_lanzar_con_google_web_sin_saldo_lo_dice_claro() -> None:
     with pytest.raises(CreditLimitReachedError) as caught:
         await start.execute(request)
 
-    assert "no tiene saldo" in caught.value.message
+    # El analista no ve créditos ni proveedores (Benji, 11/12/2026, ADR-0127).
+    assert "no está disponible por ahora" in caught.value.message
+    assert "SearchApi" not in caught.value.message
     assert caught.value.details["saldo_de_la_cuenta"] == 0
     assert (store.created, queue.sent) == ([], [])
 

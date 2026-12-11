@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { type Search, subdivisionsOf } from '../../services/searches';
-import type { SourceOption } from '../../services/sources';
 import {
   clockLabel,
   conceptsLabel,
@@ -54,18 +53,6 @@ function search(overrides: Partial<Search> = {}): Search {
   };
 }
 
-const SOURCES: SourceOption[] = [
-  {
-    id: 'google_news_rss',
-    label: 'Google News RSS',
-    paid: false,
-    configured: true,
-    default_on: true,
-  },
-  { id: 'indice_local', label: 'Índice local', paid: false, configured: true, default_on: true },
-  { id: 'searchapi', label: 'SearchApi', paid: true, configured: true, default_on: false },
-];
-
 describe('isMandoMode', () => {
   it('es el diseño principal; ?clasico vuelve al de columna', () => {
     expect(isMandoMode('')).toBe(true);
@@ -105,11 +92,10 @@ describe('frase de la consulta', () => {
     expect(rangeConnector({ kind: 'custom' })).toBe('en el periodo');
   });
 
-  it('cuenta las fuentes y avisa si alguna es de pago', () => {
-    expect(sourcesLabel(SOURCES, [])).toBe('ninguna fuente');
-    expect(sourcesLabel(SOURCES, ['indice_local'])).toBe('1 fuente gratis');
-    expect(sourcesLabel(SOURCES, ['google_news_rss', 'indice_local'])).toBe('2 fuentes gratis');
-    expect(sourcesLabel(SOURCES, ['google_news_rss', 'searchapi'])).toBe('2 fuentes · 1 de pago');
+  it('cuenta las fuentes sin decir cuáles son de pago (Benji, 11/12/2026)', () => {
+    expect(sourcesLabel([])).toBe('ninguna fuente');
+    expect(sourcesLabel(['indice_local'])).toBe('1 fuente');
+    expect(sourcesLabel(['google_news_rss', 'searchapi'])).toBe('2 fuentes');
   });
 });
 
@@ -184,6 +170,22 @@ describe('consultas recientes', () => {
     ];
     expect(recentMissions(history).map((s) => s.search_id)).toEqual(['nueva', 'otra', 'tercera']);
   });
+
+  it('dos búsquedas rápidas del mismo texto salen una sola vez', () => {
+    // Benji, 11/12/2026: «Tu búsqueda del 10 dic: DRSA en Mundo» salía dos
+    // veces. Cada búsqueda rápida guarda su propio concepto oculto, con otro id.
+    const history = [
+      search({
+        search_id: 'nueva',
+        concepts: [{ id: 80, name: 'DATOS Y REDES DE SISTEMA ACOSTA' }],
+      }),
+      search({
+        search_id: 'vieja',
+        concepts: [{ id: 79, name: 'Datos y Redes de Sistema Acosta' }],
+      }),
+    ];
+    expect(recentMissions(history).map((s) => s.search_id)).toEqual(['nueva']);
+  });
 });
 
 describe('avance del barrido', () => {
@@ -198,8 +200,8 @@ describe('avance del barrido', () => {
       'En cola: el barrido arranca en un momento',
     ]);
     expect(missionLog(search({ status: 'running', progress: { stage: 'query' } }))).toEqual([
-      'Plan: 4 consultas',
-      'Consultando fuentes…',
+      'Preparando la búsqueda',
+      'Buscando notas…',
     ]);
     expect(
       missionLog(
@@ -209,10 +211,10 @@ describe('avance del barrido', () => {
         }),
       ),
     ).toEqual([
-      'Plan: 4 consultas',
-      'Notas encontradas: 30 (la IA decide cuáles sirven)',
+      'Preparando la búsqueda',
+      'Notas encontradas: 30 (falta ver cuáles sirven)',
       'Leyendo el texto de las notas',
-      'IA leyendo: 5 de 20 nuevas · 10 ya leídas antes',
+      'Analizando: 5 de 20 nuevas · 10 ya leídas antes',
     ]);
     const done = missionLog(
       search({ progress: { articles: 30, in_region: 25, out_of_region: 3, unlocated: 2 } }),

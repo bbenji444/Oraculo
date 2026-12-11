@@ -16,10 +16,12 @@
      en cada estado? (fichas).
   5. Línea del tiempo: 07 ¿Cuándo pasó? (barras por hora y categoría) y
      08 ¿Cómo se desarrollaron los hechos? (cronología con marcas de hora).
-  6. 09 ¿Qué tan confiable es? (confianza, precisión del lugar y medios).
+  6. 09 ¿Qué tan confiable es? (precisión del lugar y medios).
   7. Índice de noticias: Estado ▸ Categoría ▸ un renglón por hecho, con
      marcadores plegables y un tope.
-  8. Anexo: metodología, fuentes y costo.
+  8. Solo si la búsqueda usó datos de GDELT, la línea que sus términos piden.
+
+  Solo el reporte (Benji, 11/12/2026): nada de costos ni de cómo se hizo.
 
   Todo el texto se escapa; solo los SVG (mapa y red) van tal cual. Nunca
   lleva el texto completo de una nota (§8).
@@ -61,7 +63,6 @@
       <tr><th>Periodo</th><td>{% if data.search.window_start %}{{ data.search.window_start | mx_datetime }} – {{ data.search.window_end | mx_datetime }}{% else %}{{ data.search.date_from | mx_date }} – {{ data.search.date_to | mx_date }}{% endif %}</td></tr>
       <tr><th>Emitido</th><td class="generated">{{ data.generated_at | mx_datetime }} (Ciudad de México)</td></tr>
       <tr><th>Origen</th><td>{% if o.automatic %}Corrida programada de las {{ data.search.scheduled_for | mx_time }}{% else %}Búsqueda de {{ data.generated_by }}{% endif %}</td></tr>
-      <tr><th>Fuentes</th><td>{{ data.search.providers | map("provider_name") | join(" · ") or "todas las configuradas" }}</td></tr>
     </table>
     <div class="cover-kpis">
       <div><strong>{{ view.total }}</strong><span>notas relevantes</span></div>
@@ -103,15 +104,14 @@
     </div>
   {% endif %}
 
-  <h3>Resumen ejecutivo <span class="badge-ai">IA · INFERENCIA</span></h3>
+  <h3>Resumen ejecutivo</h3>
   <div class="summary">
     {% if data.summary %}
-      <p class="tag">Generado por IA · {{ data.summary_model }} · verifique en las fuentes antes de citar</p>
       {% for paragraph in data.summary | paragraphs %}
         <p>{{ paragraph }}</p>
       {% endfor %}
     {% else %}
-      <p class="muted">{{ data.summary_notice }}</p>
+      <p class="muted">{{ data.summary_notice or "Resumen no disponible." }}</p>
     {% endif %}
   </div>
 
@@ -155,7 +155,7 @@
 {# -------------------------------------------------------- Qué y cómo #}
 <section class="what">
   {% if o.cards %}
-    <h2 class="q-title">{{ qnum() }}¿De qué delitos se trata? <span class="badge-ai">IA · INFERENCIA</span></h2>
+    <h2 class="q-title">{{ qnum() }}¿De qué delitos se trata?</h2>
     {% if q.lines.crimes %}<p class="q-answer">{{ q.lines.crimes }}</p>{% endif %}
     <h3 class="sub">Notas por categoría</h3>
     <div class="breakdown">
@@ -334,8 +334,8 @@
   {% endif %}
 
   {% if o.highlights %}
-    <h2 class="q-title">{{ qnum() }}¿Cómo se desarrollaron los hechos? <span class="badge-ai">IA · INFERENCIA</span></h2>
-    <p class="q-answer">Cronología de los {{ o.highlights | length }} hechos más publicados{% if o.novelty %} (solo los nuevos){% endif %}, hora por hora. El resumen lo escribió la IA a partir de la nota.</p>
+    <h2 class="q-title">{{ qnum() }}¿Cómo se desarrollaron los hechos?</h2>
+    <p class="q-answer">Cronología de los {{ o.highlights | length }} hechos más publicados{% if o.novelty %} (solo los nuevos){% endif %}, hora por hora.</p>
     <h3 class="sub">Cronología de hechos destacados</h3>
     {# Los 3 de «¿Qué es lo más importante?» ya llevan su resumen allá: aquí
        solo se marcan, para no repetir el texto. #}
@@ -366,18 +366,9 @@
 <section class="trust">
   <h2 class="q-title">{{ qnum() }}¿Qué tan confiable es la información?</h2>
   {% if q.lines.trust %}<p class="q-answer">{{ q.lines.trust }}</p>{% endif %}
-  <div class="trust-grid">
-    <div>
-      <h3 class="sub">Confianza de la IA en la relevancia</h3>
-      <p class="stackbar">{% for bar in q.trust.confidence %}{% if bar.count %}<span title="{{ bar.name | capitalize }}: {{ bar.count }} · {{ bar.percent }} %" style="width: {{ (bar.share * 100) | round(2) }}%; background: {{ bar.color }}">{{ bar.count }}</span>{% endif %}{% endfor %}</p>
-      <p class="stack-legend">{% for bar in q.trust.confidence %}<span class="legend-item"><i style="background: {{ bar.color }}"></i>{{ bar.name | capitalize }} · {{ bar.percent }} %</span>{% endfor %}</p>
-    </div>
-    <div>
-      <h3 class="sub">Precisión del lugar</h3>
-      <p class="stackbar">{% for bar in q.trust.precision %}{% if bar.count %}<span title="{{ bar.name | capitalize }}: {{ bar.count }} · {{ bar.percent }} %" style="width: {{ (bar.share * 100) | round(2) }}%; background: {{ bar.color }}">{{ bar.count }}</span>{% endif %}{% endfor %}</p>
-      <p class="stack-legend">{% for bar in q.trust.precision %}<span class="legend-item"><i style="background: {{ bar.color }}"></i>{{ bar.name }} · {{ bar.percent }} %</span>{% endfor %}</p>
-    </div>
-  </div>
+  <h3 class="sub">Precisión del lugar</h3>
+  <p class="stackbar">{% for bar in q.trust.precision %}{% if bar.count %}<span title="{{ bar.name | capitalize }}: {{ bar.count }} · {{ bar.percent }} %" style="width: {{ (bar.share * 100) | round(2) }}%; background: {{ bar.color }}">{{ bar.count }}</span>{% endif %}{% endfor %}</p>
+  <p class="stack-legend">{% for bar in q.trust.precision %}<span class="legend-item"><i style="background: {{ bar.color }}"></i>{{ bar.name }} · {{ bar.percent }} %</span>{% endfor %}</p>
 
   <h3 class="sub">Medios con más notas</h3>
   <table class="bars media">
@@ -426,46 +417,13 @@
   {% endif %}
 </section>
 
-{# ------------------------------------------------------------------- Anexo #}
-<section class="annex">
-  <h2 class="section">Metodología y fuentes</h2>
-  <div class="method">
-    <div>
-      <h3>Cómo se hizo</h3>
-      <ol>
-        <li>{% if o.automatic %}El monitor automático consultó{% else %}Se consultaron{% endif %} los proveedores de noticias con las palabras clave de {{ view.title }} y el nombre de la región, {% if data.search.window_start %}solo con lo publicado desde la corrida anterior: del {{ data.search.window_start | mx_datetime }} al {{ data.search.window_end | mx_datetime }}{% else %}del {{ data.search.date_from | mx_date }} al {{ data.search.date_to | mx_date }}{% endif %}.</li>
-        <li>Una IA leyó cada nota, decidió si es relevante para el concepto y escribió un resumen propio. En la FGR solo cuentan las notas donde actúa la FGR federal, no las fiscalías estatales. Este reporte solo incluye las relevantes.</li>
-        <li>La IA clasificó cada nota por delito (categoría) y dijo quién actúa en el hecho. Ambas son inferencias.</li>
-        <li>Los lugares que menciona cada nota se ubicaron en el catálogo geográfico de INEGI. La ubicación principal decide el estado de la nota.</li>
-      </ol>
-    </div>
-    <div>
-      <h3>Insignias</h3>
-      <ul class="precision">
-        <li><span class="ins ins-category">CATEGORÍA</span>: el delito del que trata la nota, según la IA.</li>
-        <li><span class="ins ins-authority">FGR FEDERAL</span>: quién actúa en el hecho, según la IA.</li>
-        <li><span class="ins ins-confidence">CONFIANZA ALTA</span>, media o baja: qué tan segura está la IA de que la nota es relevante.</li>
-        <li><span class="badge badge-state">Solo estado</span> o <span class="badge badge-country">Solo país</span>: la nota no da más detalle; en el mapa se dibuja en el centro con anillo punteado.</li>
-      </ul>
-    </div>
-  </div>
-
-  <h3>Proveedores consultados</h3>
-  <table class="grid">
-    <thead>
-      <tr><th>Proveedor</th><th class="num">Consultas</th><th class="num">Notas recibidas</th><th class="num">Créditos</th><th class="num">De la caché</th><th class="num">Fallidas</th></tr>
-    </thead>
-    <tbody>
-      {% for p in data.providers %}
-        <tr><td>{{ provider_label.get(p.provider, p.provider) }}</td><td class="num">{{ p.queries }}</td><td class="num">{{ p.results }}</td><td class="num">{{ p.credits }}</td><td class="num">{{ p.from_cache }}</td><td class="num">{{ p.failed }}</td></tr>
-      {% else %}
-        <tr><td colspan="6" class="muted">Sin consultas registradas.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <p class="small">Créditos de SearchApi: <b>{{ data.search.credits_used }}</b> · Costo estimado de la IA en la búsqueda: <b>{{ "%.4f" | format(data.search.llm_cost_usd) }} USD</b>{% if view.uses_gdelt %} · Incluye datos de The GDELT Project (<span class="nohyphen">gdeltproject.org</span>){% endif %}.</p>
-  <p class="small muted">Los resúmenes, las categorías, quién actúa y las ubicaciones se generan automáticamente y pueden contener errores. Este reporte no reproduce el texto de las notas: consulte cada fuente en su link. Documento de uso interno · {{ o.code }}.</p>
-</section>
+{# --------------------------------------------------------------- Cita GDELT #}
+{# Lo único que queda del antiguo anexo: los términos de GDELT piden citarlo
+   (§8). Sin créditos ni metodología (Benji, 11/12/2026: «solamente déjame
+   el reporte»). Va fuera de las secciones para que ningún pliegue lo oculte. #}
+{% if view.uses_gdelt %}
+<p class="small muted attribution">Incluye datos de The GDELT Project (<span class="nohyphen">gdeltproject.org</span>).</p>
+{% endif %}
 
 {% if script %}<script nonce="{{ nonce }}">{{ script }}</script>{% endif %}
 </body>

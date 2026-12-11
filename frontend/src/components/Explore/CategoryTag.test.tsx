@@ -17,19 +17,19 @@ const HUACHICOL = {
 };
 
 describe('CategoryTag', () => {
-  it('muestra la categoría y la etiqueta libre de la IA al pasar el mouse', () => {
+  it('muestra la categoría y la etiqueta libre al pasar el mouse, sin decir «la IA»', () => {
     render(<CategoryTag article={{ category: HUACHICOL, category_raw: 'robo de combustible' }} />);
 
     // El aviso va en toda la etiqueta (texto y punto de color).
     const tag = screen.getByText('Huachicol y delitos contra hidrocarburos').closest('[title]');
-    expect(tag?.getAttribute('title')).toBe('Categoría de la IA · «robo de combustible»');
+    expect(tag?.getAttribute('title')).toBe('Categoría · «robo de combustible»');
   });
 
   it('sin etiqueta libre, el aviso no muestra comillas vacías', () => {
     render(<CategoryTag article={{ category: HUACHICOL, category_raw: null }} />);
 
     expect(screen.getByText(HUACHICOL.name).closest('[title]')?.getAttribute('title')).toBe(
-      'Categoría de la IA',
+      'Categoría',
     );
   });
 
