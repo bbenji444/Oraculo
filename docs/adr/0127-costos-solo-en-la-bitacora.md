@@ -44,4 +44,4 @@ Hasta entonces el costo y el método se veían en varios lugares:
 
 - El analista ya no ve cuánto cuesta una búsqueda antes de lanzarla. El tope mensual lo sigue protegiendo.
 - Para auditar gastos, un superusuario abre «Accesos › Bitácora», filtra «Búsquedas» y lee los créditos y dólares de cada una.
-- El CSV y el GeoJSON de exportación no cambian (columna `proveedores`). Si Benji lo pide, se quitan en otro cambio.
+- El CSV y el GeoJSON tampoco dicen por qué proveedor llegó cada nota: se quitó la columna `proveedores` y `resumen_automatico` pasó a llamarse `resumen` (Benji, 11/12/2026: «quita también la columna de fuente del CSV»).

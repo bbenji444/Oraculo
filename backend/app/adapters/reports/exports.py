@@ -7,8 +7,10 @@
 - **GeoJSON** (RFC 7946): un punto por nota ubicada, para QGIS o Google
   Earth. Las notas sin ubicación no tienen punto: solo van en el CSV.
 
-Solo llevan metadatos, el resumen generado y el link, nunca el texto de la
-nota (§8). Las fechas van en hora de la Ciudad de México.
+Solo llevan metadatos, el resumen y el link, nunca el texto de la nota
+(§8). Las fechas van en hora de la Ciudad de México. No dicen por qué
+proveedor llegó cada nota ni cómo se hizo el resumen: solo el reporte
+(Benji, 11/12/2026, ADR-0127).
 
 No hace: no decide qué notas se exportan (eso es ``ExportSearch``).
 """
@@ -18,7 +20,7 @@ import io
 import json
 from typing import Any
 
-from app.adapters.reports.labels import PRECISION_LABEL, PROVIDER_LABEL, mexico_datetime
+from app.adapters.reports.labels import PRECISION_LABEL, mexico_datetime
 from app.application.ports.search_reads import ArticleItem
 from app.application.use_cases.reports import ExportData
 from app.domain.platforms import PLATFORM_LABELS, platform_of
@@ -34,8 +36,7 @@ CSV_COLUMNS = (
     "latitud",
     "longitud",
     "conceptos",
-    "resumen_automatico",
-    "proveedores",
+    "resumen",
     "link",
 )
 # Una celda que empieza así, Excel la toma como fórmula. Los títulos vienen
@@ -64,8 +65,7 @@ def _fields(article: ArticleItem) -> dict[str, Any]:
         "latitud": primary.lat if primary else None,
         "longitud": primary.lon if primary else None,
         "conceptos": ", ".join(j.name for j in article.judgements if j.is_relevant),
-        "resumen_automatico": article.summary or "",
-        "proveedores": ", ".join(PROVIDER_LABEL.get(p, p) for p in article.providers),
+        "resumen": article.summary or "",
         "link": article.url,
     }
 
