@@ -13,6 +13,7 @@
 import type { DateRange, ListFilter } from '../../store/explorer';
 import { isFinished, type Platform, type Search } from '../../services/searches';
 import type { SourceOption } from '../../services/sources';
+import { shortDate } from '../../ui/calendar';
 import { formatRange, STAGE_LABEL, STAGES } from '../Explore/format';
 
 /**
@@ -471,5 +472,35 @@ export function activeFilters(
     (stateCode === null ? 0 : 1) +
     (listFilter === 'all' ? 0 : 1) +
     (showIrrelevant ? 1 : 0)
+  );
+}
+
+/**
+ * «Ninguna noticia habla de «X» en Ciudad de México del 05/12/2026 al 11/12/2026.»
+ *
+ * @param search La búsqueda terminada, con sus conceptos, región y fechas.
+ * @returns La frase para el expediente vacío.
+ */
+export function noNewsMessage(
+  search: Pick<Search, 'concepts' | 'region_name' | 'date_from' | 'date_to'>,
+): string {
+  const what = search.concepts.map((c) => `«${c.name}»`).join(' ni de ');
+  const when =
+    search.date_from === search.date_to
+      ? `el ${shortDate(search.date_from)}`
+      : `del ${shortDate(search.date_from)} al ${shortDate(search.date_to)}`;
+  return `Ninguna noticia habla de ${what} en ${search.region_name} ${when}.`;
+}
+
+/**
+ * Si la búsqueda terminó (completa o con avisos) sin ninguna nota: en vez del
+ * expediente va `NoNewsCard`, que ocupa su lugar a la derecha.
+ *
+ * @param search Estado y conteo de la búsqueda.
+ * @returns `true` si no hay nada que mostrar y ya no va a llegar nada.
+ */
+export function endedEmpty(search: Pick<Search, 'status' | 'results_count'>): boolean {
+  return (
+    (search.status === 'completed' || search.status === 'partial') && search.results_count === 0
   );
 }

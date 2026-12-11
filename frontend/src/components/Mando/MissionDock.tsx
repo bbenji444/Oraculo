@@ -326,7 +326,9 @@ interface GeneralMode {
 /** Lo que costaría la consulta, con cifras que corren al cambiar. */
 function CostReadout({ launcher, general }: { launcher: Launcher; general: GeneralMode | null }) {
   const { input, estimate, noSources } = launcher;
-  const data = input ? estimate.data : undefined;
+  // La búsqueda general no se estima: las cifras de un concepto oculto que
+  // quedó elegido (búsqueda rápida reabierta) no son las de lo que se lanza.
+  const data = input && !general ? estimate.data : undefined;
   let note: { text: string; alarm: boolean } | null = null;
   if (general) {
     // La búsqueda rápida no se estima antes: la IA arma las frases al lanzarla.
@@ -589,13 +591,30 @@ export function MissionDock({ active }: MissionDockProps) {
   const lastQuick = useQuickSearchStore((s) => s.last);
   const draft = useQuickSearchStore((s) => s.draft);
   const quickInput = useQuickInput(draft, launcher.quickProviders);
+  const conceptIds = useExplorerStore((s) => s.conceptIds);
+  const visibleConcepts = useConcepts().data;
+  // El concepto oculto de una búsqueda rápida reabierta no cuenta como
+  // elegido: no sale en la lista y relanzarlo repetiría sus frases viejas.
+  const chosenVisible = visibleConcepts
+    ? conceptIds.filter((id) => visibleConcepts.some((c) => c.id === id)).length
+    : conceptIds.length;
   const general: GeneralMode | null =
-    useExplorerStore((s) => s.conceptIds.length) === 0
-      ? { ready: quickInput !== null, empty: draft.trim() === '' }
-      : null;
+    chosenVisible === 0 ? { ready: quickInput !== null, empty: draft.trim() === '' } : null;
   // Al ajustar una búsqueda rápida, su texto vuelve a la barra para corregirlo.
-  const quickText =
-    editing && lastQuick && lastQuick.searchId === search?.search_id ? lastQuick.text : '';
+  // Reabierta desde «Anteriores» o el historial, el texto es el nombre de su
+  // concepto oculto (ADR-0113), y se relanza con las reglas de hoy (Benji,
+  // 11/12/2026: «DATOS Y REDES DE SISTEMA ACOSTA» volvía a sus frases de v4).
+  const hiddenText =
+    search &&
+    visibleConcepts &&
+    search.concepts.every((c) => !visibleConcepts.some((v) => v.id === c.id))
+      ? (search.concepts[0]?.name ?? '')
+      : '';
+  const quickText = !editing
+    ? ''
+    : lastQuick && lastQuick.searchId === search?.search_id
+      ? lastQuick.text
+      : hiddenText;
 
   // El lanzamiento acaba cuando llega la búsqueda nueva: desde ahí manda su avance.
   useEffect(() => {
@@ -760,6 +779,7 @@ export function MissionDock({ active }: MissionDockProps) {
             // Otra búsqueda rápida que ajustar: la barra arranca con su texto.
             key={quickText}
             formId={QUICK_FORM_ID}
+            submitButton={false}
             providers={launcher.quickProviders}
             busy={launcher.busy}
             initialText={quickText}

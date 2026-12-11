@@ -43,6 +43,11 @@ interface QuickSearchBarProps {
   onLaunch?: () => void;
   /** El servidor la rechazó: la consola vuelve a mostrar la barra con el error. */
   onLaunchFailed?: () => void;
+  /**
+   * Si lleva su botón «Buscar». En el Centro de mando no: ahí manda
+   * «Iniciar barrido», para no confundir (Benji, 11/12/2026). Enter busca igual.
+   */
+  submitButton?: boolean;
 }
 
 export function QuickSearchBar({
@@ -52,6 +57,7 @@ export function QuickSearchBar({
   formId,
   onLaunch,
   onLaunchFailed,
+  submitButton = true,
 }: QuickSearchBarProps) {
   const [text, setText] = useState(initialText);
   const regionId = useExplorerStore((s) => s.regionId);
@@ -110,15 +116,17 @@ export function QuickSearchBar({
           }}
           className="hud-input min-w-0 flex-1"
         />
-        <button
-          type="submit"
-          disabled={disabled}
-          // Distinto del «Buscar» de la consulta con conceptos.
-          aria-label="Búsqueda rápida"
-          className="hud-btn hud-btn--sm shrink-0"
-        >
-          {start.isPending ? 'Buscando…' : 'Buscar'}
-        </button>
+        {submitButton && (
+          <button
+            type="submit"
+            disabled={disabled}
+            // Distinto del «Buscar» de la consulta con conceptos.
+            aria-label="Búsqueda rápida"
+            className="hud-btn hud-btn--sm shrink-0"
+          >
+            {start.isPending ? 'Buscando…' : 'Buscar'}
+          </button>
+        )}
       </div>
       {start.error ? (
         <p role="alert" className="mt-1 text-xs text-rose-300">

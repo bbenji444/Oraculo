@@ -28,6 +28,8 @@ import { GlobeControls, MyCasesToggle, PrecisionLegend } from '../Explore/Contro
 import { PHONE_QUERY } from '../Explore/ui';
 import { Dossier } from './Dossier';
 import { MissionDock } from './MissionDock';
+import { endedEmpty } from './mission';
+import { NoNewsCard } from './NoNewsCard';
 import { Icon } from '../ui/Icon';
 
 // Márgenes de la consola: su distancia al borde de abajo y lo que se deja
@@ -130,6 +132,8 @@ export function MandoPanels({
 
   return (
     <>
+      {/* Sin ninguna nota, el expediente dice qué se buscó (Benji, 11/12/2026). */}
+      {search && endedEmpty(search) && <NoNewsCard search={search} />}
       {hasResults && search && (
         <Dossier
           search={search}

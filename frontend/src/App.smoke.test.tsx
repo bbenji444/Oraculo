@@ -24,6 +24,7 @@ import { App } from './App';
 import type { Me } from './services/auth';
 import type { Case } from './services/cases';
 import type { Article, Search } from './services/searches';
+import { useQuickSearchStore } from './store/quickSearch';
 import { useExplorerStore } from './store/explorer';
 import { useTimelineStore } from './store/timeline';
 import articles from './test/fixtures/explorar/articles.json';
@@ -236,6 +237,8 @@ beforeEach(() => {
   reportRequests.length = 0;
   window.location.hash = '#/explorar';
   useExplorerStore.setState(useExplorerStore.getInitialState(), true);
+  // La última búsqueda rápida no pasa de una prueba a otra (mismo search_id).
+  useQuickSearchStore.setState({ last: null, draft: '' });
   vi.stubGlobal('fetch', vi.fn(fakeApi));
   // jsdom no implementa el desplazamiento; la lista lo usa al elegir una nota.
   Element.prototype.scrollIntoView = vi.fn();
@@ -470,6 +473,8 @@ describe('flujo principal (H1, Centro de mando)', () => {
     expect(within(dock).getByText('Escribe arriba lo que buscas.')).toBeTruthy();
     const launch = within(dock).getByRole<HTMLButtonElement>('button', { name: 'Iniciar barrido' });
     expect(launch.disabled).toBe(true);
+    // Un solo botón: en la consola no hay «Buscar» aparte (Benji, 11/12/2026).
+    expect(within(dock).queryByRole('button', { name: 'Búsqueda rápida' })).toBeNull();
 
     fireEvent.change(within(dock).getByLabelText('Busca noticias como en Google'), {
       target: { value: 'robo de autos' },
@@ -482,6 +487,44 @@ describe('flujo principal (H1, Centro de mando)', () => {
     expect(screen.getByText('Barrido en curso · Preparando')).toBeTruthy();
     expect(await screen.findByText('Resumiendo y clasificando con la IA')).toBeTruthy();
     expect(quickBodies).toEqual([expect.objectContaining({ text: 'robo de autos' })]);
+    expect(startBodies).toEqual([]);
+  });
+
+  it('ajustar una búsqueda rápida reabierta la relanza con su texto, no con sus frases viejas', async () => {
+    // Benji, 11/12/2026: «DATOS Y REDES DE SISTEMA ACOSTA» reabierta volvía a
+    // lanzar su concepto oculto, con las frases de «robo de datos» del 10/12.
+    const hidden = { id: 77, name: 'DATOS Y REDES DE SISTEMA ACOSTA' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init?: RequestInit) => {
+        const response = await fakeApi(input, init);
+        if (!input.endsWith(`searches/${SEARCH_ID}`)) return response;
+        const body = (await response.json()) as Search;
+        return respond({ ...body, concepts: [hidden] });
+      }),
+    );
+    searchPolls = 1; // ya terminó
+    useExplorerStore.setState({ searchId: SEARCH_ID, regionId: 272, conceptIds: [hidden.id] });
+    renderApp();
+
+    const adjust = await screen.findByRole('button', { name: 'Ajustar consulta' }, POLL_WAIT);
+    fireEvent.click(adjust);
+    const dock = screen.getByRole('region', { name: 'Centro de mando' });
+    expect(
+      within(dock).getByLabelText<HTMLInputElement>('Busca noticias como en Google').value,
+    ).toBe(hidden.name);
+    expect(
+      within(dock).getByRole('button', { name: /^Qué rastrear: búsqueda general/ }),
+    ).toBeTruthy();
+    const launch = within(dock).getByRole<HTMLButtonElement>('button', { name: 'Iniciar barrido' });
+    await waitFor(() => {
+      expect(launch.disabled).toBe(false);
+    });
+    fireEvent.click(launch);
+
+    await waitFor(() => {
+      expect(quickBodies).toEqual([expect.objectContaining({ text: hidden.name })]);
+    });
     expect(startBodies).toEqual([]);
   });
 
