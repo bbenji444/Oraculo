@@ -58,6 +58,55 @@
     background-color 0.2s var(--hud-ease);
 }
 
+/* Ventanas que flotan sobre el globo (lista de un grupo, ficha de una nota,
+   letrero): vidrio con brillo en la orilla de arriba, en lugar del panel con
+   corchetes (Benji, 11/12/2026: «algo más pro, estilo vidrio»). Sin
+   `backdrop-filter` (regla de arriba): el esmerilado se imita con capas de
+   degradado y bastante opacidad para que el texto se lea sobre el globo. */
+.float-glass {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px;
+  background-color: rgb(6 16 24 / 0.8);
+  background-image:
+    linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 40%, transparent 70%),
+    radial-gradient(120% 80% at 100% 0%, rgb(0 210 255 / 0.1), transparent 60%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 18px 48px rgb(0 0 0 / 0.45),
+    0 0 32px rgb(0 210 255 / 0.08);
+  animation: float-glass-in 0.26s var(--hud-ease) both;
+}
+/* Línea de luz en la orilla de arriba, como el canto de un vidrio. */
+.float-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0 18px auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(125 230 255 / 0.65), transparent);
+  pointer-events: none;
+}
+/* De día el mapa es claro: el vidrio se oscurece para que el texto se lea. */
+[data-earth='day'] .float-glass {
+  background-color: rgb(6 16 24 / 0.9);
+}
+.float-glass-row {
+  transition:
+    background-color 0.25s var(--hud-ease),
+    transform 0.25s var(--hud-ease);
+}
+.float-glass-row:hover {
+  background-color: rgb(255 255 255 / 0.06);
+  transform: translateX(2px);
+}
+@keyframes float-glass-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
 /* Corchetes arriba a la izquierda y abajo a la derecha, siempre encendidos
    como en Oráculo (no crecen ni se apagan). */
 .hud-panel::after {
@@ -1629,6 +1678,7 @@
     transition: none;
   }
   .hud-reveal,
+  .float-glass,
   .hud-meter > span,
   .hud-scan::before,
   .hud-dot--live::after,

@@ -59,6 +59,7 @@ import {
   CLUSTER_RADIUS_PX,
   calloutPlacement,
   pointCoordinates,
+  samePlace,
   STACK_LIMIT,
   stackedIds,
 } from '../../map/newsLayers';
@@ -111,7 +112,7 @@ import { NewsStack } from './NewsStack';
 import { PhoneSheet } from './PhoneSheet';
 import { CASES_DOT_LAYER } from './CasesOnGlobe';
 import { GlobeUnavailable } from './GraphicsBoundary';
-import { GLASS, PHONE_QUERY } from './ui';
+import { PHONE_QUERY } from './ui';
 
 interface ExploreGlobeProps {
   articles: readonly Article[];
@@ -204,8 +205,6 @@ interface Stack {
   y: number;
   ids: number[];
   total: number;
-  /** Zoom que separa el grupo; `null` si son notas en el mismo punto. */
-  expandZoom: number | null;
   /** `articleRequest` al abrirla: elegir otra nota (desde donde sea) la cierra. */
   request: number;
 }
@@ -238,9 +237,12 @@ const INTRO_CENTER: [number, number] = [-35, 20];
 // «Nueva consulta» y «Ajustar consulta» vuelven a esa misma vista y la ponen a
 // girar al instante (Benji, 28/10/2026).
 const ATLANTIC_CENTER = INTRO_CENTER;
-// «Acercar» un grupo: 1.5 niveles más que donde se separa, sin pasar de 15.
+// Al tocar un grupo se vuela 1.5 niveles más allá de donde se separa, sin
+// pasar de 15 (Benji, 11/12/2026: «inmediatamente se tiene que acercar»).
 const STACK_EXTRA_ZOOM = 1.5;
 const MAX_STACK_ZOOM = 15;
+// Margen para decir «ya está a ese zoom» sin depender de decimales del vuelo.
+const ZOOM_EPSILON = 0.05;
 // Si el navegador quita los gráficos 3D y no los devuelve en este tiempo, se
 // avisa con «Recargar». Casi siempre vuelven en menos de un segundo y MapLibre
 // redibuja solo; el aviso es para cuando Chrome ya los bloqueó.
@@ -745,16 +747,42 @@ export function ExploreGlobe({
       clearHover();
       setTooltip(null);
     });
-    const openStack = (
-      coordinates: [number, number],
-      ids: number[],
-      total: number,
-      expandZoom: number | null,
-    ) => {
+    const openStack = (coordinates: [number, number], ids: number[], total: number) => {
       const [lng, lat] = coordinates;
       const point = map.project(coordinates);
       const request = useExplorerStore.getState().articleRequest;
-      setStack({ lng, lat, x: point.x, y: point.y, ids, total, expandZoom, request });
+      setStack({ lng, lat, x: point.x, y: point.y, ids, total, request });
+    };
+    // Tocar un grupo lo acerca de inmediato, sin botón «Acercar» (Benji,
+    // 11/12/2026). Si sus notas comparten el punto y no se van a separar, al
+    // llegar se abre su lista; si ya no hay más que acercar, se abre ya.
+    const openCluster = (
+      coordinates: [number, number],
+      leaves: readonly { geometry?: unknown; properties?: Record<string, unknown> | null }[],
+      total: number,
+      expandZoom: number,
+    ) => {
+      const [lng, lat] = coordinates;
+      const zoom = Math.min(MAX_STACK_ZOOM, expandZoom + STACK_EXTRA_ZOOM);
+      const together = samePlace(leaves);
+      const showList = () => {
+        openStack(coordinates, stackedIds(leaves), total);
+      };
+      setStack(null);
+      if (map.getZoom() >= zoom - ZOOM_EPSILON) {
+        showList();
+        return;
+      }
+      const duration = flyDurationMs(
+        cameraOf(map),
+        { lng, lat, zoom },
+        'region',
+        motionRef.current,
+      );
+      flyRef.current(duration, () => {
+        map.easeTo({ center: [lng, lat], zoom, duration, easing: easeInOutCubic });
+        if (together) map.once('moveend', showList);
+      });
     };
     map.on('click', (event) => {
       const store = useExplorerStore.getState();
@@ -769,7 +797,7 @@ export function ExploreGlobe({
       }
       const news = firstAt(event.point, NEWS_LAYERS);
       if (news?.properties.cluster) {
-        // Grupo: la lista dice qué notas son; "Acercar" las separa en el mapa.
+        // Grupo: se acerca solo; la lista sale si sus notas no se separan.
         const source = map.getSource<GeoJSONSource>(NEWS_SOURCE);
         // Como `unknown`: la forma la revisa pointCoordinates (ver newsLayers.ts).
         const geometry: unknown = news.geometry;
@@ -782,7 +810,7 @@ export function ExploreGlobe({
           source.getClusterLeaves(clusterId, STACK_LIMIT, 0),
           source.getClusterExpansionZoom(clusterId),
         ]).then(([leaves, zoom]) => {
-          openStack(coordinates, stackedIds(leaves), total, zoom);
+          openCluster(coordinates, leaves, total, zoom);
         });
         return;
       }
@@ -795,7 +823,7 @@ export function ExploreGlobe({
       const newsGeometry: unknown = news?.geometry;
       const newsPoint = pointCoordinates(newsGeometry);
       if (newsPoint && stacked.length > 1) {
-        openStack(newsPoint, stacked, stacked.length, null);
+        openStack(newsPoint, stacked, stacked.length);
         return;
       }
       if (news?.id !== undefined) {
@@ -1343,19 +1371,6 @@ export function ExploreGlobe({
       },
       viewport,
     );
-  const zoomIntoStack = () => {
-    const map = mapRef.current;
-    if (!map || stack?.expandZoom == null) return;
-    const { lng, lat } = stack;
-    // Un poco más allá de donde el grupo se separa: se llega al lugar.
-    const zoom = Math.min(MAX_STACK_ZOOM, stack.expandZoom + STACK_EXTRA_ZOOM);
-    setStack(null);
-    const duration = flyDurationMs(cameraOf(map), { lng, lat, zoom }, 'region', motionRef.current);
-    flyRef.current(duration, () => {
-      map.easeTo({ center: [lng, lat], zoom, duration, easing: easeInOutCubic });
-    });
-  };
-
   return (
     <div className="absolute inset-0">
       {/* Detrás del globo: una aureola cian muy tenue y el brillo del Sol que se
@@ -1394,7 +1409,7 @@ export function ExploreGlobe({
       {tooltip?.label && !stack && (
         <div
           role="tooltip"
-          className="hud-panel pointer-events-none absolute z-40 max-w-xs -translate-x-1/2 -translate-y-[calc(100%+14px)] bg-[#050d12]/95 px-3 py-1.5 text-sm"
+          className="float-glass pointer-events-none absolute z-40 [animation:none] max-w-xs -translate-x-1/2 -translate-y-[calc(100%+14px)] px-3 py-1.5 text-sm"
           style={{ left: tooltip.x, top: tooltip.y }}
         >
           <span className="font-medium text-slate-100">{tooltip.label}</span>
@@ -1453,7 +1468,7 @@ export function ExploreGlobe({
               width: cardWidth,
             }}
           >
-            <div className={`${GLASS} animate-[fadeIn_200ms_ease-out] p-4`}>
+            <div className="float-glass p-4">
               <NewsCard
                 article={selected}
                 colors={colors}
@@ -1474,11 +1489,7 @@ export function ExploreGlobe({
             width: cardWidth,
           }}
         >
-          <div
-            role="dialog"
-            aria-label="Nota sin lugar en el mapa"
-            className={`${GLASS} animate-[fadeIn_200ms_ease-out] p-4`}
-          >
+          <div role="dialog" aria-label="Nota sin lugar en el mapa" className="float-glass p-4">
             <p className="mb-2 font-display text-[9.5px] tracking-[0.22em] text-sky-300 uppercase">
               Sin lugar en el mapa · la nota no dice dónde pasó
             </p>
@@ -1508,7 +1519,6 @@ export function ExploreGlobe({
               setStack(null);
               useExplorerStore.getState().selectArticle(articleId);
             }}
-            onZoom={stack.expandZoom === null ? undefined : zoomIntoStack}
             onClose={() => {
               setStack(null);
             }}
@@ -1528,7 +1538,6 @@ export function ExploreGlobe({
               setStack(null);
               useExplorerStore.getState().selectArticle(articleId);
             }}
-            onZoom={stack.expandZoom === null ? undefined : zoomIntoStack}
             onClose={() => {
               setStack(null);
             }}

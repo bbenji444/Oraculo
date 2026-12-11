@@ -381,6 +381,28 @@ export function stackedIds(
   return ids;
 }
 
+// Decimales al comparar lugares: 5 son ~1 m, de sobra para decir «el mismo punto».
+const SAME_PLACE_DECIMALS = 5;
+
+/**
+ * Si todas las notas de un grupo caen en el mismo punto. Por más que se
+ * acerque el mapa no se separan (todas las ubicadas solo por municipio caen en
+ * su centro): al tocarlas se acerca y además se abre su lista (Benji,
+ * 11/12/2026).
+ *
+ * @param features Hojas del grupo (`getClusterLeaves`).
+ * @returns `true` si hay al menos una y todas comparten coordenadas.
+ */
+export function samePlace(features: readonly { geometry?: unknown }[]): boolean {
+  const places = new Set(
+    features.map((f) => {
+      const point = pointCoordinates(f.geometry);
+      return point ? point.map((v) => v.toFixed(SAME_PLACE_DECIMALS)).join(',') : '?';
+    }),
+  );
+  return places.size === 1 && !places.has('?');
+}
+
 /**
  * Coordenadas de una figura del mapa si es un punto (una nota o un grupo).
  *
