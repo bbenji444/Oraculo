@@ -125,7 +125,7 @@ export function ConceptsPage() {
           <SectionHeading
             kicker="Fiscalía General de la República"
             title="Subdivisiones"
-            description="Con ellas la IA clasifica cada nota y, con las palabras de su tema, se buscan solas o junto con la FGR."
+            description="Con ellas se clasifica cada nota y, con las palabras de su tema, se buscan solas o junto con la FGR."
             actions={
               canChange ? (
                 <HudButton

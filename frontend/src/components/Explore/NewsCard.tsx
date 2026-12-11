@@ -1,14 +1,14 @@
 /**
  * Tarjeta de noticia (especificación §14.4): título, medio y fecha (hora de
- * CDMX), fecha del hecho si es de otro momento, categoría y quién actúa según
- * la IA (F12.4–F12.5), conceptos con su color, resumen marcado como
- * automático, ubicación con insignia de precisión (y "lugar
- * mencionado" si no es la del hecho), proveedores y "Ver nota original", que
- * abre en otra pestaña. Abajo, «Agregar al caso» (Fase 9.3, `AddToCase`).
+ * CDMX), fecha del hecho si es de otro momento, categoría y quién actúa
+ * (F12.4–F12.5), conceptos con su color, resumen marcado como automático,
+ * ubicación con insignia de precisión (y "lugar mencionado" si no es la del
+ * hecho) y "Ver nota original", que abre en otra pestaña. Sin proveedores ni
+ * «la IA» (Benji, 11/12/2026: cómo se hizo solo va en la bitácora). Abajo, «Agregar al caso» (Fase 9.3, `AddToCase`).
  *
  * Las publicaciones de redes y otros sitios llevan la marca de su plataforma
  * y su botón dice «Ver publicación en Facebook» (ADR-0117). Las «por
- * confirmar», cercanas o sin revisar dicen por qué, con la razón de la IA.
+ * confirmar», cercanas o sin revisar dicen por qué.
  *
  * Nunca muestra el texto completo de la nota (CLAUDE.md §8): solo el resumen
  * propio y el link al medio.
@@ -22,7 +22,6 @@ import {
   formatMexicoCity,
   isCoarse,
   PRECISION_LABEL,
-  providersLabel,
 } from './format';
 import { PlatformMark } from './PlatformMark';
 import { isNewsPlatform, originalLinkLabel, outletName, platformOf } from './platforms';
@@ -89,7 +88,7 @@ export function NewsCard({ article, colors, onClose }: NewsCardProps) {
       {authority && (
         <p
           className="-mt-1.5 text-xs text-slate-400"
-          title="Según la IA: quién actúa en el hecho. En las búsquedas de la FGR solo cuentan las de la FGR federal."
+          title="Quién actúa en el hecho. En las búsquedas de la FGR solo cuentan las de la FGR federal."
         >
           {authority}
         </p>
@@ -145,10 +144,8 @@ export function NewsCard({ article, colors, onClose }: NewsCardProps) {
           <span className="text-amber-200">· fuera de la región</span>
         )}
       </p>
-      {/* Se acomoda en dos renglones si no cabe: «Ver publicación en Facebook»
-          es más largo que «Ver nota original» y apretaba el nombre de la fuente. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <span className="text-[11px] text-slate-500">{providersLabel(article.providers)}</span>
+      {/* Solo el botón, a la derecha: el nombre del medio ya va arriba. */}
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
         <ExternalLink href={article.url} className="hud-btn hud-btn--sm">
           {originalLinkLabel(platform)} <Icon name="open_in_new" />
         </ExternalLink>

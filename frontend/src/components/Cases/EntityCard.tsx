@@ -104,7 +104,7 @@ export function EntityCard({
             {isPerson && (
               <span className="mr-2 font-medium text-amber-200">
                 {status ? `Estatus: ${status}` : 'Estatus: la nota no lo dice'}
-                {!entity.legal_status && status ? ' (sugerido por la IA)' : ''}
+                {!entity.legal_status && status ? ' (sugerido)' : ''}
               </span>
             )}
             {entity.aliases.length > 0 && `También: ${entity.aliases.join(', ')} · `}

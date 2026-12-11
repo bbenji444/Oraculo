@@ -2,18 +2,15 @@
  * Búsqueda rápida «como en el buscador de Google» (ADR-0110).
  *
  * La persona escribe lo que busca y presiona Enter: la IA propone las frases
- * y se busca con las fechas y las fuentes de la consulta, sin guardar un
+ * (sin decirlo en pantalla, Benji 11/12/2026) y se busca con las fechas y las fuentes de la consulta, sin guardar un
  * concepto. Si el texto nombra un lugar («en Jalisco»), se busca ahí y queda
  * elegido en «Dónde»; si no, en la región de la consulta (México si no eligió). Los resultados se ven como
  * los de cualquier búsqueda; `KeepQuickSearch` ofrece guardarla después.
  *
  * Lo usan la consola del Centro de mando y el panel del diseño clásico.
  *
- * Si va con Google web (ADR-0115), lo dice debajo: es lo que trae Facebook, X
- * y YouTube y cuesta 1 crédito de SearchApi por búsqueda.
- *
- * No hace: no estima el costo antes (la IA de las frases cuesta ~0.0001 USD y
- * la búsqueda usa los mismos topes que una normal).
+ * No hace: no estima el costo antes (la búsqueda usa los mismos topes que una
+ * normal) ni lo muestra: los costos solo los ve un superusuario en la bitácora.
  */
 import { useEffect, useId, useState } from 'react';
 
@@ -23,9 +20,6 @@ import { useExplorerStore } from '../../store/explorer';
 import { useQuickSearchStore } from '../../store/quickSearch';
 import { Icon } from '../ui/Icon';
 import { useQuickInput } from './useQuickInput';
-
-// `id` de Google web en /sources (ADR-0115).
-const WEB_SOURCE = 'searchapi_web';
 
 interface QuickSearchBarProps {
   /** Fuentes encendidas (`useSearchLauncher`); `undefined` mientras cargan. */
@@ -74,7 +68,6 @@ export function QuickSearchBar({
   const id = useId();
   const input = useQuickInput(text, providers);
   const disabled = busy || start.isPending || input === null;
-  const withWeb = providers?.includes(WEB_SOURCE) ?? false;
 
   // El texto con que arranca también cuenta para «Iniciar barrido».
   useEffect(() => {
@@ -133,12 +126,12 @@ export function QuickSearchBar({
           {start.error.message}
         </p>
       ) : start.isPending ? (
-        // La IA tarda unos segundos en armar las frases antes de que arranque
+        // Armar las frases tarda unos segundos antes de que arranque
         // el radar; sin esto parecía que el botón no hacía nada (Benji,
         // 10/12/2026).
         <p role="status" className="quick-pending mt-1 text-xs text-sky-200">
           <span aria-hidden="true" className="quick-pending__dot" />
-          La IA está armando la búsqueda con lo que escribiste…
+          Preparando la búsqueda con lo que escribiste…
         </p>
       ) : busy ? (
         <p role="status" className="mt-1 text-xs text-amber-200/90">
@@ -146,10 +139,9 @@ export function QuickSearchBar({
         </p>
       ) : (
         <p className="quick-help mt-1 text-[11px] text-slate-500">
-          Sin guardar un concepto: la IA arma las búsquedas y descarta las notas que no tratan de lo
-          que escribiste. Si escribes un lugar («en Jalisco») se busca ahí; si no, en el de abajo
+          Solo salen las notas que tratan de lo que escribiste. Si escribes un lugar («en Jalisco»)
+          se busca ahí; si no, en el de abajo
           {regionId === null ? ' (México)' : ''}. Las fechas son las de abajo.
-          {withWeb && ' Incluye Google web (Facebook, X, YouTube y otros sitios): 1 crédito.'}
         </p>
       )}
     </form>

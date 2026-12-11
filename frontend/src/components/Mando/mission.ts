@@ -12,7 +12,6 @@
  */
 import type { DateRange, ListFilter } from '../../store/explorer';
 import { isFinished, type Platform, type Search } from '../../services/searches';
-import type { SourceOption } from '../../services/sources';
 import { shortDate } from '../../ui/calendar';
 import { formatRange, STAGE_LABEL, STAGES } from '../Explore/format';
 
@@ -130,16 +129,15 @@ export function rangeConnector(range: DateRange): string {
 /**
  * Las fuentes encendidas, como se leen en la frase.
  *
- * @param options Todas las fuentes del servidor.
+ * Sin «gratis» ni «de pago»: los costos solo los ve un superusuario en la
+ * bitácora (Benji, 11/12/2026).
+ *
  * @param chosen `id` de las encendidas.
- * @example sourcesLabel(opciones, ['google_news_rss', 'indice_local']) // '2 fuentes gratis'
+ * @example sourcesLabel(['google_news_rss', 'indice_local']) // '2 fuentes'
  */
-export function sourcesLabel(options: readonly SourceOption[], chosen: readonly string[]): string {
+export function sourcesLabel(chosen: readonly string[]): string {
   if (chosen.length === 0) return 'ninguna fuente';
-  const paid = options.filter((o) => o.paid && chosen.includes(o.id)).length;
-  const noun = chosen.length === 1 ? 'fuente' : 'fuentes';
-  if (paid === 0) return `${String(chosen.length)} ${noun} gratis`;
-  return `${String(chosen.length)} ${noun} · ${String(paid)} de pago`;
+  return `${String(chosen.length)} ${chosen.length === 1 ? 'fuente' : 'fuentes'}`;
 }
 
 // Horas iniciales de las corridas automáticas (ADR-0031). Solo se usan mientras
@@ -342,8 +340,8 @@ export const RECENT_MISSIONS = 3;
 
 /**
  * Las últimas búsquedas manuales distintas que dieron notas, para repetirlas
- * con un clic. Dos búsquedas con la misma región, conceptos y duración
- * cuentan como una sola (la más nueva).
+ * con un clic. Dos búsquedas con la misma región, conceptos (por nombre) y
+ * duración cuentan como una sola (la más nueva).
  *
  * @param history Historial, de la más nueva a la más vieja.
  * @param limit Cuántas devolver.
@@ -358,9 +356,11 @@ export function recentMissions(history: readonly Search[], limit = RECENT_MISSIO
     if (search.results_count === 0) continue;
     const key = [
       search.region_id,
+      // Por nombre y no por id: cada búsqueda rápida guarda su propio concepto
+      // oculto, y la misma frase salía repetida (Benji, 11/12/2026).
       search.concepts
-        .map((c) => c.id)
-        .sort((a, b) => a - b)
+        .map((c) => c.name.trim().toLocaleLowerCase('es-MX'))
+        .sort()
         .join(','),
       spanDays(search.date_from, search.date_to),
     ].join('|');
@@ -374,11 +374,12 @@ export function recentMissions(history: readonly Search[], limit = RECENT_MISSIO
 
 /** Nombre corto de cada etapa, para los nodos del riel de avance. */
 export const STAGE_SHORT: Readonly<Record<string, string>> = {
-  plan: 'Plan',
-  query: 'Fuentes',
+  // Sin «IA» ni «Plan»: la consola no explica cómo se hace (Benji, 11/12/2026).
+  plan: 'Inicio',
+  query: 'Búsqueda',
   dedupe: 'Duplicados',
   extract: 'Lectura',
-  enrich: 'IA',
+  enrich: 'Análisis',
   // «Mapa» y «Región» se confundían (Benji, 10/11/2026): una ubica cada nota
   // y la otra decide si cae dentro de la zona buscada.
   geocode: 'Ubicar',
@@ -400,7 +401,9 @@ export function stageIndex(search: Pick<Search, 'status' | 'progress'>): number 
  * Bitácora del barrido: un renglón por etapa alcanzada, con los números que
  * ya se conocen. La última línea es la etapa en curso.
  *
- * @example missionLog(busqueda) // ['Plan: 4 consultas', 'Notas encontradas: 102 (la IA decide cuáles sirven)', …]
+ * Sin consultas, costos ni la IA: solo lo que avanza (Benji, 11/12/2026).
+ *
+ * @example missionLog(busqueda) // ['Preparando la búsqueda', 'Notas encontradas: 102 (falta ver cuáles sirven)', …]
  */
 export function missionLog(
   search: Pick<Search, 'status' | 'progress' | 'queries_planned' | 'results_count'>,
@@ -410,14 +413,14 @@ export function missionLog(
   const lines: string[] = [];
   const at = (stage: string) => STAGES.indexOf(stage) <= reached;
   if (search.status === 'pending') return ['En cola: el barrido arranca en un momento'];
-  if (at('plan')) lines.push(`Plan: ${String(search.queries_planned)} consultas`);
+  if (at('plan')) lines.push('Preparando la búsqueda');
   if (at('query')) {
     lines.push(
       progress.articles !== undefined && STAGES.indexOf('query') < reached
         ? // Son las que se van a revisar, no los resultados: Benji pensó que
           // «Fuentes consultadas: 512 notas» eran 512 resultados (28/10/2026).
-          `Notas encontradas: ${String(progress.articles)} (la IA decide cuáles sirven)`
-        : 'Consultando fuentes…',
+          `Notas encontradas: ${String(progress.articles)} (falta ver cuáles sirven)`
+        : 'Buscando notas…',
     );
   }
   if (at('extract')) lines.push(STAGE_LABEL.extract ?? 'Leyendo notas');
@@ -425,7 +428,7 @@ export function missionLog(
     const pending = (progress.articles ?? 0) - (progress.reused ?? 0);
     const reused = progress.reused ? ` · ${String(progress.reused)} ya leídas antes` : '';
     lines.push(
-      `IA leyendo: ${String(progress.enriched ?? 0)} de ${String(Math.max(0, pending))} nuevas${reused}`,
+      `Analizando: ${String(progress.enriched ?? 0)} de ${String(Math.max(0, pending))} nuevas${reused}`,
     );
   }
   if (at('geocode')) lines.push(STAGE_LABEL.geocode ?? 'Ubicando');
@@ -489,7 +492,15 @@ export function noNewsMessage(
     search.date_from === search.date_to
       ? `el ${shortDate(search.date_from)}`
       : `del ${shortDate(search.date_from)} al ${shortDate(search.date_to)}`;
-  return `Ninguna noticia habla de ${what} en ${search.region_name} ${when}.`;
+  return `Ninguna noticia habla de ${what} en ${worldwide(search) ? 'todo el mundo' : search.region_name} ${when}.`;
+}
+
+// Nombre con que el servidor llama a la región de todo el mundo (ADR-0112).
+const WORLD_NAME = 'Mundo';
+
+/** Si la búsqueda fue en todo el mundo. */
+export function worldwide(search: Pick<Search, 'region_name'>): boolean {
+  return search.region_name === WORLD_NAME;
 }
 
 /**

@@ -225,7 +225,8 @@ export function SubdivisionForm({ category, topic, onClose, onCreated }: Subdivi
 
         <div>
           <label htmlFor={`${id}-description`} className="hud-label">
-            Qué entra en ella <span className="font-normal text-slate-500">(lo lee la IA)</span>
+            Qué entra en ella{' '}
+            <span className="font-normal text-slate-500">(se usa al clasificar)</span>
           </label>
           <textarea
             id={`${id}-description`}
@@ -250,7 +251,7 @@ export function SubdivisionForm({ category, topic, onClose, onCreated }: Subdivi
             <span className="text-xs text-slate-500">
               {category?.is_other
                 ? '(«Otros» no se apaga: es a donde va lo que no encaja)'
-                : '(la IA la usa al clasificar y se puede buscar)'}
+                : '(se usa al clasificar y se puede buscar)'}
             </span>
           </span>
           <HudSwitch
@@ -337,7 +338,7 @@ export function SubdivisionForm({ category, topic, onClose, onCreated }: Subdivi
         {category && confirmDelete && (
           <DeleteConfirm
             name={category.name}
-            message={`¿Borrar «${category.name}»? Sus notas pasan a «Otros» y su tema general deja de buscarse. Si solo quieres que la IA deje de usarla, apágala y guarda.`}
+            message={`¿Borrar «${category.name}»? Sus notas pasan a «Otros» y su tema general deja de buscarse. Si solo quieres que deje de usarse, apágala y guarda.`}
             pending={removeCategory.isPending}
             error={removeCategory.error?.message ?? null}
             onConfirm={() => {

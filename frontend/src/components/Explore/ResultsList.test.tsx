@@ -56,14 +56,15 @@ describe('la lista junta las notas del mismo hecho', () => {
     expect(screen.getByText('Detienen a dos por la balacera en Iztapalapa')).toBeTruthy();
   });
 
-  it('cada fila dice de qué fuente vino la nota', () => {
+  it('cada fila dice el medio, pero no de qué proveedor vino la nota (Benji, 11/12/2026)', () => {
     const fromRss = {
       ...article(6, 'Cateo de la FGR en Monterrey', null, 'Milenio'),
       providers: ['google_news_rss', 'indice_local'],
     };
     render(<ResultsList articles={[fromRss]} total={1} colors={new Map()} />);
 
-    expect(screen.getByText('vía Google News RSS · Índice local')).toBeTruthy();
+    expect(screen.getByRole('listitem').textContent).toContain('Milenio');
+    expect(screen.getByRole('listitem').textContent).not.toMatch(/vía|Google News|Índice local/);
   });
 
   it('una publicación de Facebook lleva su marca y no repite «Facebook» (ADR-0117)', () => {
@@ -132,17 +133,17 @@ describe('la lista junta las notas del mismo hecho', () => {
     expect(sure.querySelector('.standing-badge')).toBeNull();
     expect(sure.textContent).not.toContain('Trata de una extorsión');
     expect(unsure.querySelector('.standing-badge')?.textContent).toBe('Por confirmar');
-    expect(unsure.textContent).toContain('Razón de la IA: Menciona extorsión entre otros delitos.');
+    expect(unsure.textContent).toContain('Por qué: Menciona extorsión entre otros delitos.');
     expect(near.querySelector('.standing-badge')?.textContent).toBe('Cercana');
     expect(near.textContent).toContain('Por qué no: Es extorsión, pero en Morelos.');
     // Las que descartó la IA no se listan solas: un botón las muestra y las
     // vuelve a ocultar, sin decir que no tratan del tema (ADR-0117).
     expect(screen.queryByText(/no tratar del tema/)).toBeNull();
-    const toggle = screen.getByRole('button', { name: 'Ver las 2 que descartó la IA' });
+    const toggle = screen.getByRole('button', { name: 'Ver las 2 descartadas' });
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(toggle);
     expect(useExplorerStore.getState().showDiscarded).toBe(true);
-    expect(toggle.textContent).toBe('Ocultar las 2 que descartó la IA');
+    expect(toggle.textContent).toBe('Ocultar las 2 descartadas');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(toggle);
     expect(useExplorerStore.getState().showDiscarded).toBe(false);
@@ -171,8 +172,8 @@ describe('la lista junta las notas del mismo hecho', () => {
 
     const [row] = screen.getAllByRole('listitem');
     const badge = row?.querySelector('.standing-badge');
-    expect(badge?.textContent).toBe('Descartada por la IA');
-    expect(badge?.getAttribute('title')).toContain('no pudo leer la nota completa');
+    expect(badge?.textContent).toBe('Descartada');
+    expect(badge?.getAttribute('title')).toContain('No se pudo leer la nota completa');
     expect(row?.textContent).toContain('Por qué no: No menciona a Eternal.');
   });
 

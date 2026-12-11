@@ -116,17 +116,18 @@ describe('visibleArticles con bandas', () => {
     expect(visibleArticles([UNRELATED], true)).toEqual([]);
   });
 
-  it('con «Ver las que descartó la IA» suma las ajenas, con o sin el interruptor', () => {
+  it('con «Ver las descartadas» suma las ajenas, con o sin el interruptor', () => {
     expect(visibleArticles(ALL, false, true)).toEqual([RELEVANT, UNCONFIRMED, UNRELATED]);
     expect(visibleArticles(ALL, true, true)).toEqual(ALL);
   });
 
   it('cuenta aparte las ajenas, sin decir que no tratan del tema', () => {
     expect(discardedCount(ALL)).toBe(1);
-    expect(discardedToggleLabel(1, false)).toBe('Ver la nota que descartó la IA');
-    expect(discardedToggleLabel(1, true)).toBe('Ocultar la nota que descartó la IA');
-    expect(discardedToggleLabel(12, false)).toBe('Ver las 12 que descartó la IA');
-    expect(discardedToggleLabel(12, true)).toBe('Ocultar las 12 que descartó la IA');
+    // Sin «la IA» (Benji, 11/12/2026: cómo se juzgó solo va en la bitácora).
+    expect(discardedToggleLabel(1, false)).toBe('Ver la nota descartada');
+    expect(discardedToggleLabel(1, true)).toBe('Ocultar la nota descartada');
+    expect(discardedToggleLabel(12, false)).toBe('Ver las 12 descartadas');
+    expect(discardedToggleLabel(12, true)).toBe('Ocultar las 12 descartadas');
     expect(discardedToggleLabel(0, false)).toBeNull();
   });
 });
@@ -153,17 +154,17 @@ describe('casos reales que motivaron el botón (revisión del 18/11/2026)', () =
     expect(discardedCount([ETERNAL, banded])).toBe(2);
   });
 
-  it('al verla lleva su marca, la razón de la IA y avisa que no leyó la nota completa', () => {
+  it('al verla lleva su marca, la razón y avisa que no se leyó la nota completa', () => {
     const shown = standingNote(ETERNAL);
     expect(shown).toMatchObject({
       standing: 'unrelated',
-      badge: 'Descartada por la IA',
+      badge: 'Descartada',
       reason: 'Por qué no: El título no menciona a Eternal.',
     });
-    expect(shown?.hint).toContain('no pudo leer la nota completa');
+    expect(shown?.hint).toContain('No se pudo leer la nota completa');
     expect(shown?.hint).not.toContain('no trata');
     // Con la nota completa leída no se dice eso.
-    expect(standingNote(UNRELATED)?.hint).not.toContain('no pudo leer la nota completa');
+    expect(standingNote(UNRELATED)?.hint).not.toContain('No se pudo leer la nota completa');
   });
 
   it('FGR: una no relevante de puntaje 0 con banda «related» sale con el interruptor', () => {
@@ -188,18 +189,18 @@ describe('casos reales que motivaron el botón (revisión del 18/11/2026)', () =
 });
 
 describe('standingNote', () => {
-  it('las relevantes no llevan marca; las ajenas, «Descartada por la IA»', () => {
+  it('las relevantes no llevan marca; las ajenas, «Descartada»', () => {
     expect(standingNote(RELEVANT)).toBeNull();
     expect(standingNote(UNRELATED)).toMatchObject({
-      badge: 'Descartada por la IA',
+      badge: 'Descartada',
       reason: 'Por qué no: Habla de un partido de futbol.',
     });
   });
 
-  it('por confirmar y cercanas dicen la razón de la IA', () => {
+  it('por confirmar y cercanas dicen la razón', () => {
     expect(standingNote(UNCONFIRMED)).toMatchObject({
       badge: 'Por confirmar',
-      reason: 'Razón de la IA: Menciona a Eternal de pasada.',
+      reason: 'Por qué: Menciona a Eternal de pasada.',
     });
     expect(standingNote(RELATED)).toMatchObject({
       badge: 'Cercana',
@@ -228,7 +229,7 @@ describe('hiddenAllMessage (Benji, 10/12/2026)', () => {
 
   it('avisa cuando la búsqueda trajo notas y ninguna se ve', () => {
     expect(hiddenAllMessage(hidden, false, false)).toBe(
-      'Se encontraron 3 notas, pero la IA no consideró ninguna del tema.',
+      'Se encontraron 3 notas, pero ninguna es del tema.',
     );
     // Con solo las cercanas a la vista sigue faltando ver las descartadas,
     // pero ya se ve una: no hay aviso.
@@ -243,7 +244,7 @@ describe('hiddenAllMessage (Benji, 10/12/2026)', () => {
 
   it('con una sola nota lo dice en singular', () => {
     expect(hiddenAllMessage([note(1, [judgement(false, 0.1)])], false, false)).toBe(
-      'Se encontró 1 nota, pero la IA no la consideró del tema.',
+      'Se encontró 1 nota, pero no es del tema.',
     );
   });
 });

@@ -9,7 +9,7 @@
  *
  * Cada renglón lleva la marca de su plataforma si no es de un medio («f
  * Facebook», ADR-0117) y, si no es relevante del todo, su marca («Por
- * confirmar», «Cercana») con la razón de la IA en letra chica.
+ * confirmar», «Cercana») con su razón en letra chica.
  *
  * No hace: no agrupa (eso es `groupByStory`) ni pide datos.
  */
@@ -17,7 +17,7 @@ import { type Ref, useState } from 'react';
 
 import type { Article } from '../../services/searches';
 import { CategoryTag } from './CategoryTag';
-import { formatDay, isCoarse, PRECISION_LABEL, providersLabel } from './format';
+import { formatDay, isCoarse, PRECISION_LABEL } from './format';
 import { PlatformMark } from './PlatformMark';
 import { isNewsPlatform, outletName, platformOf } from './platforms';
 import { standingNote } from './relevance';
@@ -132,13 +132,11 @@ function ArticleRow({
             <StandingReason note={note} truncate={dense && !isSelected} className="min-w-0" />
           </span>
         )}
-        {!dense && (Boolean(article.category) || article.providers.length > 0) && (
-          // El delito según la IA (F12.4) y de qué fuente vino la nota (F12.2).
+        {!dense && Boolean(article.category) && (
+          // El delito (F12.4). Sin el proveedor de la nota (Benji, 11/12/2026:
+          // cómo se hizo la búsqueda solo va en la bitácora).
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] text-slate-500">
             <CategoryTag article={article} />
-            {article.providers.length > 0 && (
-              <span className="truncate">vía {providersLabel(article.providers)}</span>
-            )}
           </span>
         )}
       </span>

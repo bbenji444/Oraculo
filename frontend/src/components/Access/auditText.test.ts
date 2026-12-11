@@ -28,6 +28,28 @@ function event(
 }
 
 describe('frases de la bitácora', () => {
+  it('es el único lugar donde se ve lo que costó una búsqueda', () => {
+    // Benji, 11/12/2026: el costo de la IA solo para superusuarios, en la bitácora.
+    const line = describeAudit(
+      event('search.finished', {
+        notas: 31,
+        desde: '2026-12-05',
+        hasta: '2026-12-11',
+        creditos: 1,
+        costo_ia_usd: 0.042,
+      }),
+      PEOPLE,
+    );
+
+    expect(line.extra).toBe('31 notas · 2026-12-05 a 2026-12-11 · 1 crédito · IA 0.0420 USD');
+    expect(
+      describeAudit(
+        event('concept.terms_suggested', { frases: ['a', 'b'], costo_usd: 0.00026 }),
+        PEOPLE,
+      ).extra,
+    ).toBe('2 frases · IA 0.0003 USD');
+  });
+
   it('dice quién vio la llave de quién, con la llave enmascarada y resaltada', () => {
     const line = describeAudit(
       event('access_key.revealed', { de: 'pepe', llave: 'orc_live_a1b2c3d4…' }),

@@ -41,7 +41,7 @@ describe('switches de fuentes', () => {
 
     const searchapi = screen.getByRole('switch', { name: /SearchApi/ });
     expect(searchapi.getAttribute('aria-checked')).toBe('true');
-    expect(searchapi.textContent).toContain('Gasta créditos');
+    expect(searchapi.textContent).toContain('Disponible');
 
     fireEvent.click(searchapi);
 
@@ -61,7 +61,7 @@ describe('switches de fuentes', () => {
 
     const sw = screen.getByRole('switch', { name: /Bing/ });
     expect(sw.getAttribute('aria-checked')).toBe('false');
-    expect(sw.textContent).toContain('Gratis · tarda más');
+    expect(sw.textContent).toContain('Tarda más');
   });
 
   it('una fuente sin configurar se ve apagada y no se puede encender', () => {
@@ -73,7 +73,8 @@ describe('switches de fuentes', () => {
     expect(local.textContent).toContain('No configurada');
   });
 
-  it('junto a Google web dice cuántos créditos quedan, si el servidor lo sabe (ADR-0115)', () => {
+  it('no dice si es de pago ni cuántos créditos quedan; sin saldo, que no está disponible', () => {
+    // Benji, 11/12/2026: los costos solo los ve un superusuario en la bitácora.
     // Sin `credits_remaining`: como llega de un servidor que no lo sabe.
     const withoutCredits: SourceOption = {
       id: 'searchapi_web',
@@ -86,8 +87,8 @@ describe('switches de fuentes', () => {
     const { rerender } = render(
       <SourceSwitches options={[web]} chosen={['searchapi_web']} onChange={vi.fn()} />,
     );
-    expect(screen.getByRole('switch', { name: /Google web/ }).textContent).toContain(
-      'Gasta créditos · quedan 46',
+    expect(screen.getByRole('switch', { name: /Google web/ }).textContent).toBe(
+      'Google webDisponible',
     );
 
     rerender(
@@ -97,11 +98,11 @@ describe('switches de fuentes', () => {
         onChange={vi.fn()}
       />,
     );
-    expect(screen.getByRole('switch', { name: /Google web/ }).textContent).toContain(
-      'Gasta créditos · queda 1',
+    expect(screen.getByRole('switch', { name: /Google web/ }).textContent).toBe(
+      'Google webDisponible',
     );
 
-    // Sin saldo: lo dice en lugar de «Gasta créditos» (el servidor ya la apaga).
+    // Sin saldo: el servidor ya la apaga; aquí solo se dice que no está.
     rerender(
       <SourceSwitches
         options={[{ ...web, credits_remaining: 0 }]}
@@ -110,15 +111,15 @@ describe('switches de fuentes', () => {
       />,
     );
     expect(screen.getByRole('switch', { name: /Google web/ }).textContent).toContain(
-      'Sin créditos',
+      'No disponible por ahora',
     );
 
-    // Sin el dato (servidor viejo o cuenta sin consultar): como antes.
+    // Sin el dato (servidor viejo o cuenta sin consultar): disponible.
     rerender(
       <SourceSwitches options={[withoutCredits]} chosen={['searchapi_web']} onChange={vi.fn()} />,
     );
-    const note = screen.getByRole('switch', { name: /Google web/ }).textContent;
-    expect(note).toContain('Gasta créditos');
-    expect(note).not.toContain('queda');
+    expect(screen.getByRole('switch', { name: /Google web/ }).textContent).toBe(
+      'Google webDisponible',
+    );
   });
 });

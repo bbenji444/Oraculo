@@ -100,9 +100,12 @@ describe('ConceptForm en una pantalla (ADR-0110)', () => {
     renderForm();
 
     writeIntent('robo de autos con violencia en Jalisco');
-    fireEvent.click(screen.getByRole('button', { name: 'Proponer frases con la IA' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Proponer frases' }));
 
-    expect((await screen.findByRole('status')).textContent).toContain('La IA propuso 2 frases');
+    const status = (await screen.findByRole('status')).textContent;
+    expect(status).toContain('Se propusieron 2 frases');
+    // Sin costo (Benji, 11/12/2026: eso solo va en la bitácora).
+    expect(status).not.toMatch(/USD|crédito/);
     expect(spy.mock.calls[0]?.[0]).toBe('/api/v1/concepts/suggest');
     expect(bodyOf(spy, 0)).toEqual({ description: 'robo de autos con violencia en Jalisco' });
     expect(screen.getByLabelText<HTMLInputElement>('Nombre').value).toBe('Robo de vehículos');
@@ -147,6 +150,6 @@ describe('ConceptForm en una pantalla (ADR-0110)', () => {
 
     expect(screen.getByText(/se busca con frases exactas/)).toBeTruthy();
     expect(screen.getByLabelText('Palabras clave')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Proponer frases con la IA' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Proponer frases' })).toBeNull();
   });
 });

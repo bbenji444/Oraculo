@@ -189,7 +189,7 @@ describe('QuickSearchBar', () => {
     fireEvent.click(button);
 
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toContain('La IA está armando la búsqueda');
+      expect(screen.getByRole('status').textContent).toContain('Preparando la búsqueda');
     });
     answer(
       new Response(JSON.stringify(STARTED), {
@@ -311,8 +311,8 @@ describe('fuentes de la búsqueda rápida (revisión del 18/11/2026)', () => {
     expect(screen.getByLabelText('Fuentes de la manual').textContent).toBe(
       'google_news_rss,indice_local',
     );
-    // Debajo de la barra se dice que cuesta.
-    expect(screen.getByText(/Incluye Google web/)).toBeTruthy();
+    // Debajo de la barra ya no se dice lo que cuesta (Benji, 11/12/2026).
+    expect(screen.queryByText(/crédito|Google web/)).toBeNull();
   });
 
   it('si el analista eligió sus fuentes, se respetan', async () => {
@@ -322,7 +322,6 @@ describe('fuentes de la búsqueda rápida (revisión del 18/11/2026)', () => {
     renderWith(<LauncherBar />);
 
     expect(await launchQuick(spy)).toMatchObject({ providers: ['google_news_rss'] });
-    expect(screen.queryByText(/Incluye Google web/)).toBeNull();
     useExplorerStore.setState({ sources: null, sourcesChosen: false });
   });
 

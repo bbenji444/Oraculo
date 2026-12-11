@@ -280,26 +280,20 @@ describe('flujo principal (H1, Centro de mando)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // 3. El costo se ve antes de gastar: 2 consultas y 1 crédito. Mientras la
-    //    cifra corre, el número real queda para el lector de pantalla.
+    // 3. Lista para lanzar, sin cifras de costo ni de consultas: eso solo lo ve
+    //    un superusuario en la bitácora (Benji, 11/12/2026).
     const dock = screen.getByRole('region', { name: 'Centro de mando' });
-    const figure = (label: string) => {
-      const value = within(dock).getByText(label).nextElementSibling;
-      if (!(value instanceof HTMLElement)) throw new Error(label);
-      return value;
-    };
-    // La estimación llega del servidor un momento después.
-    await within(dock).findByText('Consultas');
-    expect(await within(figure('Consultas')).findByText('2')).toBeTruthy();
-    expect(within(figure('Créditos')).getByText('1')).toBeTruthy();
+    // La revisión llega del servidor un momento después.
+    expect(await within(dock).findByText('Listo para buscar.')).toBeTruthy();
+    expect(within(dock).queryByText(/Consultas|Créditos|IA máximo|crédito|USD/)).toBeNull();
 
     // 4. Lanzar: se envía lo elegido y la consola muestra el barrido por etapas.
     //    Con un solo clic ya se ve que arrancó, sin esperar al servidor
     //    (Benji, 11/12/2026: a veces tenía que darle hasta tres veces).
     fireEvent.click(within(dock).getByRole('button', { name: 'Iniciar barrido' }));
     expect(screen.getByText('Barrido en curso · Preparando')).toBeTruthy();
-    expect(await screen.findByText('Resumiendo y clasificando con la IA')).toBeTruthy();
-    expect(screen.getByRole('listitem', { current: 'step' }).textContent).toBe('IA');
+    expect(await screen.findByText('Resumiendo y clasificando las notas')).toBeTruthy();
+    expect(screen.getByRole('listitem', { current: 'step' }).textContent).toBe('Análisis');
     expect(startBodies).toEqual([expect.objectContaining({ region_id: 272, concept_ids: [3] })]);
 
     // 5. Al terminar: letrero sobre el globo, renglón de la consulta y expediente.
@@ -309,8 +303,10 @@ describe('flujo principal (H1, Centro de mando)', () => {
       POLL_WAIT,
     );
     expect(screen.getByRole('status').textContent).toContain('Búsqueda lista: 18 notas');
+    // El renglón de la consulta ya no repite cuántas notas: el expediente lo
+    // dice (Benji, 11/12/2026: «que no se estén repitiendo información»).
     expect(screen.getByRole('region', { name: 'Centro de mando' }).textContent).toContain(
-      '18 notas',
+      'Extorsión · Jalisco',
     );
     // Elegir un hecho de la cronología abre su nota en el globo (Benji vio que
     // a veces no pasaba nada, 27/10/2026).
@@ -337,17 +333,15 @@ describe('flujo principal (H1, Centro de mando)', () => {
       a.concepts.every((c) => !c.is_relevant && c.relevance_score < 0.3),
     );
     expect(discarded).toHaveLength(2);
-    fireEvent.click(within(dossier).getByRole('button', { name: 'Ver las 2 que descartó la IA' }));
+    fireEvent.click(within(dossier).getByRole('button', { name: 'Ver las 2 descartadas' }));
     expect(within(list).getAllByRole('listitem')).toHaveLength(relevant.length + discarded.length);
-    expect(within(list).getAllByText('Descartada por la IA')).toHaveLength(discarded.length);
+    expect(within(list).getAllByText('Descartada')).toHaveLength(discarded.length);
     await waitFor(() => {
       expect(screen.getByTestId('globo').dataset.notas).toBe(
         String(relevant.length + discarded.length),
       );
     });
-    fireEvent.click(
-      within(dossier).getByRole('button', { name: 'Ocultar las 2 que descartó la IA' }),
-    );
+    fireEvent.click(within(dossier).getByRole('button', { name: 'Ocultar las 2 descartadas' }));
     expect(within(list).getAllByRole('listitem')).toHaveLength(relevant.length);
 
     // 6b. Fraccionado por plataforma, como Google (ADR-0117): «Facebook» deja
@@ -485,7 +479,7 @@ describe('flujo principal (H1, Centro de mando)', () => {
     fireEvent.click(launch);
 
     expect(screen.getByText('Barrido en curso · Preparando')).toBeTruthy();
-    expect(await screen.findByText('Resumiendo y clasificando con la IA')).toBeTruthy();
+    expect(await screen.findByText('Resumiendo y clasificando las notas')).toBeTruthy();
     expect(quickBodies).toEqual([expect.objectContaining({ text: 'robo de autos' })]);
     expect(startBodies).toEqual([]);
   });
@@ -618,19 +612,26 @@ describe('diseño de columna (?clasico, H1)', () => {
       expect(screen.getByLabelText('Estado').textContent).toBe('Jalisco');
     });
 
-    // 2. Concepto y estimación antes de gastar.
+    // 2. Concepto: el botón se prende cuando llega la estimación, que ya no
+    //    se muestra (Benji, 11/12/2026: los costos solo van en la bitácora).
     fireEvent.click(await screen.findByRole('button', { name: 'Extorsión' }));
-    expect(await screen.findByText(/2 consultas · hasta 1 crédito\(s\)/)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Buscar' }).hasAttribute('disabled')).toBe(false);
+    });
+    expect(screen.queryByText(/crédito|USD|consultas ·/)).toBeNull();
 
     // 3. Buscar: se envía lo elegido y se ve el avance por etapas.
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
-    expect(await screen.findByText('Resumiendo y clasificando con la IA')).toBeTruthy();
+    expect(await screen.findByText('Resumiendo y clasificando las notas')).toBeTruthy();
     // Mientras corre, todavía no hay descargas.
     expect(screen.queryByRole('button', { name: 'Reporte (PDF)' })).toBeNull();
     expect(startBodies).toEqual([expect.objectContaining({ region_id: 272, concept_ids: [3] })]);
 
-    // 4. Al terminar: costo real, notas en el globo y lista (sin gráficas a la derecha).
-    expect(await screen.findByText(/18 notas · 1 crédito\(s\)/, {}, POLL_WAIT)).toBeTruthy();
+    // 4. Al terminar: notas en el globo y lista (sin gráficas a la derecha) y
+    //    sin costo (Benji, 11/12/2026).
+    // El renglón de la búsqueda terminada: «10 – 17 oct 2026 · 18 notas».
+    expect(await screen.findByText(/· 18 notas$/, {}, POLL_WAIT)).toBeTruthy();
+    expect(screen.queryByText(/crédito|USD/)).toBeNull();
     // Un aviso dice que ya terminó (la persona pudo irse a otra pestaña).
     expect(screen.getByRole('status').textContent).toContain('Búsqueda lista: 18 notas');
     // La cronología reemplaza a la lista; «Lista» la vuelve a mostrar.
@@ -704,10 +705,10 @@ describe('diseño de columna (?clasico, H1)', () => {
     expect(screen.getByTestId('globo').dataset.notas).toBe(String(nearby.length));
     expect(within(list).getByText('Cercana')).toBeTruthy();
     expect(within(list).queryByText(/no tratar del tema/)).toBeNull();
-    fireEvent.click(within(list).getByRole('button', { name: 'Ver las 2 que descartó la IA' }));
+    fireEvent.click(within(list).getByRole('button', { name: 'Ver las 2 descartadas' }));
     expect(within(list).getAllByRole('listitem')).toHaveLength(articles.items.length);
-    expect(within(list).getAllByText('Descartada por la IA')).toHaveLength(2);
-    fireEvent.click(within(list).getByRole('button', { name: 'Ocultar las 2 que descartó la IA' }));
+    expect(within(list).getAllByText('Descartada')).toHaveLength(2);
+    fireEvent.click(within(list).getByRole('button', { name: 'Ocultar las 2 descartadas' }));
     fireEvent.click(showIrrelevant);
     expect(screen.getByTestId('globo').dataset.notas).toBe(String(relevant.length));
 

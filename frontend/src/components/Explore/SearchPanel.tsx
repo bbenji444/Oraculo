@@ -1,13 +1,13 @@
 /**
  * Panel de búsqueda (§14.3): región, conceptos (chips, solo activos), rango de
- * fechas, fuentes (switches, F12.2: apagar SearchApi deja la búsqueda en 0
- * créditos), estimación ("2 consultas · hasta 3 créditos": SearchApi pide páginas
- * solo mientras vengan llenas), botón Buscar y barra de
- * avance por etapas. Junto a «Conceptos», «+ Nuevo concepto» (solo superusuarios)
+ * fechas, fuentes (switches, F12.2), avisos de la estimación, botón Buscar y
+ * barra de avance por etapas. Junto a «Conceptos», «+ Nuevo concepto» (solo superusuarios)
  * abre el formulario «como en Google» en una ventana (ADR-0109).
  *
- * Lanzar gasta créditos y tokens: la estimación siempre se ve antes del botón,
- * y el botón se apaga si se pasaría el tope o falta la llave de la IA.
+ * La estimación sigue pidiéndose antes del botón, pero la pantalla no muestra
+ * costos ni cómo se arma la búsqueda (Benji, 11/12/2026: eso solo va en la
+ * bitácora). Si se pasaría el tope del mes o el servidor no está listo, se
+ * avisa con un texto neutro y el botón se apaga.
  *
  * Con una búsqueda terminada, el panel se reduce a tres renglones cortos (qué se
  * buscó, sus datos con «Editar» y «‹ Volver», y las descargas): así la
@@ -25,7 +25,7 @@ import { addDays, todayInMexico } from '../../ui/calendar';
 import { NewConceptButton } from '../Concepts/NewConceptButton';
 import { HudDatePicker } from '../ui/HudDatePicker';
 import { DownloadButtons } from './Controls';
-import { formatRange, formatUsd, stageProgress } from './format';
+import { formatRange, stageProgress } from './format';
 import { RegionPicker } from './RegionPicker';
 import { SearchNotices } from './SearchNotices';
 import { SourceSwitches } from './SourceSwitches';
@@ -181,10 +181,7 @@ function Progress({ searchId }: { searchId: string }) {
         />
       </div>
       {isFinished(search.status) && (
-        <p className="text-[11px] text-slate-400">
-          {search.results_count} notas · {search.credits_used} crédito(s) ·{' '}
-          {formatUsd(search.llm_cost_usd)}
-        </p>
+        <p className="text-[11px] text-slate-400">{search.results_count} notas</p>
       )}
       {search.error_summary && <p className="text-[11px] text-amber-200">{search.error_summary}</p>}
       {/* Google web sin créditos o con la cuenta caída (ADR-0115). */}
@@ -253,10 +250,7 @@ function SearchSummary({ searchId, onEdit }: { searchId: string; onEdit: () => v
       </div>
       <div className="flex items-baseline gap-2 text-[11px]">
         <p className="min-w-0 flex-1 text-slate-400">
-          {formatRange(search.date_from, search.date_to)} · {search.results_count} notas ·{' '}
-          {/* Los créditos solo si se gastaron: las corridas automáticas siempre van en 0. */}
-          {search.credits_used > 0 && `${String(search.credits_used)} crédito(s) · `}
-          {formatUsd(search.llm_cost_usd)}
+          {formatRange(search.date_from, search.date_to)} · {search.results_count} notas
         </p>
         {/* Como links y no botones con borde: ocupan menos y se leen igual. */}
         <button
@@ -372,23 +366,16 @@ export function SearchPanel() {
         {!input && !noSources && (
           <p className="text-slate-500">Elige región y al menos un concepto.</p>
         )}
-        {input && estimate.isFetching && !estimate.data && (
-          <p className="text-slate-500">Calculando costo…</p>
-        )}
         {input && estimate.error && <p className="text-rose-300">{estimate.error.message}</p>}
-        {input && estimate.data && (
-          <p className="text-slate-300">
-            {estimate.data.queries.length} consultas · hasta {estimate.data.credits} crédito(s) · IA
-            máx. {formatUsd(estimate.data.llm.max_cost_usd)}
-            {estimate.data.over_limit && (
-              <span className="block text-amber-200">
-                Se pasaría el tope mensual de créditos ({estimate.data.credits_month} de{' '}
-                {estimate.data.credits_limit}).
-              </span>
-            )}
-            {!estimate.data.llm.configured && (
-              <span className="block text-amber-200">Falta la llave de la IA en el servidor.</span>
-            )}
+        {/* Sin costos ni conteo de consultas (Benji, 11/12/2026): solo los avisos. */}
+        {input && estimate.data?.over_limit && (
+          <p className="text-amber-200">
+            Se llegó al límite de búsquedas del mes. Avisa al administrador.
+          </p>
+        )}
+        {input && estimate.data && !estimate.data.llm.configured && (
+          <p className="text-amber-200">
+            El servidor no está listo para buscar. Avisa al administrador.
           </p>
         )}
       </div>

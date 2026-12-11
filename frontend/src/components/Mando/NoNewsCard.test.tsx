@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 /** Expediente sin noticias: dice qué se buscó en vez de rellenar (11/12/2026). */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Search } from '../../services/searches';
-import { useMandoStore } from '../../store/mando';
 import { endedEmpty, noNewsMessage } from './mission';
 import { NoNewsCard } from './NoNewsCard';
 
@@ -21,6 +20,12 @@ describe('noNewsMessage', () => {
   it('dice qué, dónde y cuándo se buscó', () => {
     expect(noNewsMessage(ACOSTA)).toBe(
       'Ninguna noticia habla de «DATOS Y REDES DE SISTEMA ACOSTA» en Ciudad de México del 05/12/2026 al 11/12/2026.',
+    );
+  });
+
+  it('el mundo se dice «todo el mundo»', () => {
+    expect(noNewsMessage({ ...ACOSTA, region_name: 'Mundo' })).toBe(
+      'Ninguna noticia habla de «DATOS Y REDES DE SISTEMA ACOSTA» en todo el mundo del 05/12/2026 al 11/12/2026.',
     );
   });
 
@@ -42,12 +47,13 @@ describe('endedEmpty', () => {
 });
 
 describe('NoNewsCard', () => {
-  it('ofrece ajustar la consulta sin relanzar nada', () => {
-    useMandoStore.setState({ editing: false });
+  it('dice qué probar sin repetir el botón ni explicar cómo se buscó', () => {
+    // Benji, 11/12/2026: «Ajustar consulta» ya está en el renglón de la consulta.
     render(<NoNewsCard search={{ ...ACOSTA, search_id: 'x', results_count: 0 } as Search} />);
 
     expect(screen.getByRole('status').textContent).toContain('Ninguna noticia habla de');
-    fireEvent.click(screen.getByRole('button', { name: /Ajustar consulta/ }));
-    expect(useMandoStore.getState().editing).toBe(true);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(/o en todo el mundo/)).toBeTruthy();
+    expect(screen.queryByText(/fuentes|rellenar/)).toBeNull();
   });
 });

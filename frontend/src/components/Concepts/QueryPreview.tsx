@@ -2,8 +2,9 @@
  * Panel "Probar concepto" (historia H2).
  *
  * La persona elige una región y un rango; el backend arma las consultas
- * exactas que se enviarían a cada proveedor, sin llamar a ninguno ni gastar
- * créditos. Prueba el formulario tal como está, aunque no se haya guardado.
+ * exactas que se enviarían, sin llamar a ninguna fuente. Prueba el formulario
+ * tal como está, aunque no se haya guardado. Sin costos ni nombres de
+ * proveedores (Benji, 11/12/2026: eso solo va en la bitácora).
  *
  * Diseño «consola táctica» (ADR-0036): panel con borde de luz, selector de
  * rango con pastilla deslizante y cada consulta como una fila que se ilumina.
@@ -16,7 +17,6 @@ import type { ConceptInput, PlannedQuery } from '../../services/concepts';
 import type { Region } from '../../services/regions';
 import { SearchBox } from '../GeoExplorer/SearchBox';
 import { HudButton } from '../ui/HudButton';
-import { type ChipTone, HudChip } from '../ui/HudChip';
 import { HudPanel } from '../ui/HudPanel';
 
 interface QueryPreviewProps {
@@ -24,7 +24,7 @@ interface QueryPreviewProps {
 }
 
 // Rangos del panel de búsqueda (especificación §14.3) y el máximo de 90
-// días que cubre GDELT.
+// días que cubren las fuentes.
 const RANGES = [
   { days: 1, label: 'Hoy' },
   { days: 7, label: '7 días' },
@@ -32,28 +32,13 @@ const RANGES = [
   { days: 90, label: '90 días' },
 ];
 
-const PROVIDER_TONE: Record<PlannedQuery['provider'], ChipTone> = {
-  searchapi: 'cyan',
-  // Google web (ADR-0117): otro tono que SearchApi noticias, aunque sea la misma cuenta.
-  searchapi_web: 'rose',
-  google_news_rss: 'green',
-  gdelt: 'violet',
-  indice_local: 'amber',
-};
-
 function QueryCard({ query }: { query: PlannedQuery }) {
   const [copied, setCopied] = useState(false);
   return (
     <li className="hud-reveal rounded-xl border border-sky-400/15 bg-black/30 p-3 transition-colors duration-300 hover:border-sky-400/40 hover:bg-sky-400/[0.04]">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-        <HudChip tone={PROVIDER_TONE[query.provider]}>{query.provider_label}</HudChip>
         <span className="text-slate-400">
           {query.filters.country} · {query.filters.language} · {query.filters.period}
-        </span>
-        <span className="ml-auto text-slate-500">
-          {query.estimated_credits === 0
-            ? 'gratis'
-            : `${String(query.estimated_credits)} crédito${query.estimated_credits === 1 ? '' : 's'}`}
         </span>
       </div>
       <div className="flex items-start gap-2">
@@ -93,7 +78,7 @@ export function QueryPreview({ draft }: QueryPreviewProps) {
           Probar concepto
         </h3>
         <p className="mt-2 text-xs text-slate-400">
-          Muestra las consultas exactas que se enviarían. No se envía nada ni se gastan créditos.
+          Muestra las consultas exactas que se enviarían. No se envía nada.
         </p>
 
         <div className="mt-3 space-y-2">
@@ -160,9 +145,7 @@ export function QueryPreview({ draft }: QueryPreviewProps) {
           <div className="mt-4" aria-live="polite">
             <p className="mb-2 text-xs text-slate-400">
               <span className="text-slate-200">{result.region.breadcrumb}</span> ·{' '}
-              {result.window.description} · {result.total_queries} consultas · ~
-              {result.total_credits} crédito{result.total_credits === 1 ? '' : 's'} de SearchApi por
-              página (hasta 3 páginas)
+              {result.window.description} · {result.total_queries} consultas
             </p>
             <ul className="space-y-2">
               {result.queries.map((query, index) => (

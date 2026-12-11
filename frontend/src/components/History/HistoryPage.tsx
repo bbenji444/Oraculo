@@ -1,8 +1,9 @@
 /**
  * Pantalla Historial (§14.1): las búsquedas anteriores de la persona, de la más
- * reciente a la más vieja, con su estado, notas y costo. "Abrir en el globo"
- * la vuelve a mostrar en Explorar sin gastar nada (las notas ya están
- * guardadas). «Eliminar» la quita del historial con confirmación y se puede
+ * reciente a la más vieja, con su estado y sus notas. "Abrir en el globo"
+ * la vuelve a mostrar en Explorar sin buscar de nuevo (las notas ya están
+ * guardadas). Sin costos ni fuentes (Benji, 11/12/2026: eso solo va en la
+ * bitácora). «Eliminar» la quita del historial con confirmación y se puede
  * deshacer (27/10/2026): sus notas siguen en el sistema.
  *
  * Diseño «consola táctica» (ADR-0036): cifras arriba, y cada búsqueda en un
@@ -21,13 +22,7 @@ import { useMe } from '../../hooks/useAuth';
 import { useDeleteSearch, useRestoreSearch, useSearchHistory } from '../../hooks/useSearches';
 import { type HistoryScope, type Search, subdivisionsOf } from '../../services/searches';
 import { useExplorerStore } from '../../store/explorer';
-import {
-  automaticRunLabel,
-  formatMexicoCity,
-  formatRange,
-  formatUsd,
-  providersLabel,
-} from '../Explore/format';
+import { automaticRunLabel, formatMexicoCity, formatRange } from '../Explore/format';
 import { ConfirmDelete } from '../ConfirmDelete';
 import { UndoToast } from '../UndoToast';
 import { CountUp } from '../ui/CountUp';
@@ -116,13 +111,6 @@ function SearchItem({ search, index, showOwner, deleting, onDelete }: SearchItem
               </>
             )}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {/* Antes de F12.2 las búsquedas no guardaban con qué fuentes se hicieron. */}
-            Fuentes:{' '}
-            {search.providers && search.providers.length > 0
-              ? providersLabel(search.providers)
-              : 'no se registraban en búsquedas anteriores'}
-          </p>
         </div>
         <div className="flex flex-col items-start gap-2 sm:items-end">
           <HudChip tone={status.tone} dot live={status.live}>
@@ -130,7 +118,7 @@ function SearchItem({ search, index, showOwner, deleting, onDelete }: SearchItem
           </HudChip>
           <span className="text-xs tabular-nums text-slate-400">
             <span className="font-display text-sm text-slate-100">{search.results_count}</span>{' '}
-            notas · {search.credits_used} crédito(s) · {formatUsd(search.llm_cost_usd)}
+            notas
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -191,7 +179,7 @@ export function HistoryPage() {
         <SectionHeading
           kicker="Bitácora de búsquedas"
           title="Historial de búsquedas"
-          description="Reabrir una búsqueda no gasta créditos: sus notas ya están guardadas."
+          description="Reabrir una búsqueda no vuelve a buscar: sus notas ya están guardadas."
           actions={
             isSuperuser ? (
               <span className="flex items-center gap-2 text-sm text-slate-300">

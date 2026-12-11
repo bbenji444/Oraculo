@@ -1,20 +1,19 @@
 /**
  * Expediente de una consulta que terminó sin ninguna noticia (Benji,
  * 11/12/2026): en vez de un globo vacío, dice qué se buscó, dónde y cuándo,
- * y ofrece ajustar la consulta.
+ * y qué probar.
  *
  * El monitor ya no rellena con notas de otro tema: si nadie publicó sobre lo
  * que se pidió («Datos y Redes de Sistema Acosta», una empresa de la CDMX),
- * lo dice así.
+ * lo dice así. No explica cómo se buscó (ADR-0127), y no repite «Ajustar
+ * consulta»: ya está en el renglón de la consulta (Benji, 11/12/2026: «que no
+ * se estén repitiendo información»).
  *
  * Lo usa MandoPanels en lugar del expediente cuando la búsqueda trajo 0
- * notas. No hace: no relanza nada por su cuenta (gastaría créditos).
+ * notas. No hace: no relanza nada por su cuenta.
  */
 import type { Search } from '../../services/searches';
-import { useExplorerStore } from '../../store/explorer';
-import { useMandoStore } from '../../store/mando';
-import { Icon } from '../ui/Icon';
-import { noNewsMessage } from './mission';
+import { noNewsMessage, worldwide } from './mission';
 import { MANDO_GLASS } from './ui';
 
 export function NoNewsCard({ search }: { search: Search }) {
@@ -28,19 +27,10 @@ export function NoNewsCard({ search }: { search: Search }) {
         {noNewsMessage(search)}
       </p>
       <p className="text-[12px] leading-snug text-slate-300">
-        Se buscó en las fuentes de la consulta y no se muestran notas de otros temas para rellenar.
-        Prueba con más fechas (hasta 5 años) o en todo el mundo.
+        {worldwide(search)
+          ? 'Prueba con más fechas (hasta 5 años) en «Ajustar consulta».'
+          : 'Prueba con más fechas (hasta 5 años) o en todo el mundo en «Ajustar consulta».'}
       </p>
-      <button
-        type="button"
-        onClick={() => {
-          useMandoStore.getState().setEditing(true);
-          useExplorerStore.getState().showOverview();
-        }}
-        className="hud-btn hud-btn--sm"
-      >
-        <Icon name="tune" /> Ajustar consulta
-      </button>
     </aside>
   );
 }

@@ -26,7 +26,11 @@ interface ScheduleFormProps {
   /** Horas y días de los demás envíos prendidos del dueño (para el tope). */
   others: { times: string[]; days: number[] }[];
   dailyLimit: number;
-  /** Costo promedio de una corrida, si se sabe. */
+  /**
+   * Costo promedio de una corrida, si se sabe. Ya no se muestra (Benji,
+   * 11/12/2026: los costos solo van en la bitácora); queda para no cambiar a
+   * quien lo pasa.
+   */
   runCost: number | null;
   submitLabel: string;
   pending: boolean;
@@ -41,7 +45,6 @@ export function ScheduleForm({
   recipients,
   others,
   dailyLimit,
-  runCost,
   submitLabel,
   pending,
   error,
@@ -188,8 +191,8 @@ export function ScheduleForm({
           </HudButton>
         </div>
         <p className={`mt-1 text-xs ${overLimit ? 'text-rose-300' : 'text-slate-400'}`}>
-          Sumando todos tus envíos: {runs} de {dailyLimit} corridas al día.
-          {runCost !== null && ` Cada hora es un reporte nuevo (≈ US$${runCost.toFixed(2)}).`}
+          Sumando todos tus envíos: {runs} de {dailyLimit} corridas al día. Cada hora es un reporte
+          nuevo.
         </p>
         {errorText('times')}
       </fieldset>

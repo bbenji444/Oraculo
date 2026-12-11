@@ -47,7 +47,7 @@ export function LatestRunCard() {
           {run.concepts.map((c) => c.name).join(', ')} · {run.region_name}
         </span>
         <span className="text-[11px] text-slate-400">
-          {run.results_count} notas · {run.credits_used} créditos ·{' '}
+          {run.results_count} notas ·{' '}
           <span className="text-sky-300 transition-colors group-hover:text-sky-100">
             Abrir en el globo <Icon name="chevron_right" />
           </span>

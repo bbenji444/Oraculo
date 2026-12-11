@@ -19,13 +19,12 @@ from uuid import UUID
 from app.application.ports.search_queue import SearchQueuePort
 from app.application.ports.search_store import SearchStorePort
 from app.application.use_cases.plan_search import PlanSearch, SearchEstimate, SearchRequest
-from app.domain.budget import QueryCaps, account_label, check_query_count
+from app.domain.budget import QueryCaps, check_query_count
 from app.domain.errors import (
     CreditLimitReachedError,
     LLMNotConfiguredError,
     ServiceUnavailableError,
 )
-from app.domain.queries import Provider
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,10 +82,12 @@ class StartSearch:
                 Ver ``PlanSearch.estimate``.
         """
         estimate = await self._planner.estimate(request)
+        # Los mensajes los lee el analista: sin costos, créditos ni nombres de
+        # proveedores (Benji, 11/12/2026, ADR-0127). El detalle va en los datos
+        # del error y en la bitácora.
         if not estimate.llm.configured:
             raise LLMNotConfiguredError(
-                f"La IA ({estimate.llm.provider}) no tiene su llave configurada; "
-                "avisa a quien administra el sistema.",
+                "El servidor no está listo para buscar; avisa a quien administra el sistema.",
                 {"proveedor": estimate.llm.provider},
             )
         if not estimate.queries:
@@ -96,14 +97,13 @@ class StartSearch:
             # El saldo real de la cuenta (GET /me, ADR-0115) manda sobre el
             # tope local: la cuenta de prueba no se renueva cada mes.
             raise CreditLimitReachedError(
-                f"La cuenta de {account_label(Provider.SEARCHAPI)} no tiene saldo para "
-                "esta búsqueda; apaga Google web o SearchApi.",
+                "Una de las fuentes elegidas no está disponible por ahora; apaga "
+                "Google web en «Fuente» y vuelve a intentar.",
                 {"creditos": estimate.credits, "saldo_de_la_cuenta": estimate.credits_balance},
             )
         if estimate.over_limit:
             raise CreditLimitReachedError(
-                "Esta búsqueda pasaría el tope mensual de créditos de "
-                f"{account_label(Provider.SEARCHAPI)}.",
+                "Se llegó al límite de búsquedas del mes; avisa a quien administra el sistema.",
                 {
                     "creditos": estimate.credits,
                     "usados_en_el_mes": estimate.credits_month,

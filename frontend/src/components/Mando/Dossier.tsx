@@ -5,7 +5,7 @@
  * Dos paneles:
  * - **Resumen**, de vidrio y con color: título que se descifra, «Ver reporte» y
  *   «Descargar PDF» (ReportViewer, ADR-0111), cuatro
- *   cifras que corren (relevantes, estados, créditos y costo de la IA) y una
+ *   cifras que corren (relevantes, estados, medios y días con notas) y una
  *   barra con las categorías que más salen, cada una de su color. «▴» lo
  *   pliega a un renglón. Si Google web no pudo buscar, un aviso discreto lo
  *   dice (ADR-0115).
@@ -14,7 +14,10 @@
  *   que quepan muchas (Benji, 28/10/2026: «quiero que en el listado de
  *   noticias se vean muchas más noticias»). Debajo de esas pestañas, las de
  *   plataforma («Todo · Noticias · Facebook…», ADR-0117) y un botón
- *   discreto «Ver las N que descartó la IA», que las muestra con su marca.
+ *   discreto «Ver las N descartadas», que las muestra con su marca.
+ *
+ * Sin costos ni fuentes consultadas: eso solo lo ve un superusuario en la
+ * bitácora (Benji, 11/12/2026).
  *
  * «›» oculta todo el expediente (el globo se recentra) y una pestaña en el
  * borde lo vuelve a abrir.
@@ -29,7 +32,7 @@ import { useMandoStore } from '../../store/mando';
 import { useTimelineStore } from '../../store/timeline';
 import { categoryColor } from '../Explore/categoryColor';
 import { Chronology } from '../Explore/Chronology';
-import { formatRange, matchesListFilter, providersLabel } from '../Explore/format';
+import { formatRange, matchesListFilter } from '../Explore/format';
 import { discardedCount, isShown } from '../Explore/relevance';
 import { ResultsList } from '../Explore/ResultsList';
 import { SearchNotices } from '../Explore/SearchNotices';
@@ -107,7 +110,21 @@ function Kpi({ label, value, tone, order, format }: KpiProps) {
   );
 }
 
-const usd = (value: number) => value.toFixed(3);
+/** Medios distintos que publicaron las notas («El Universal», «Milenio»…). */
+function outletsIn(articles: readonly Article[]): number {
+  return new Set(articles.map((a) => a.source_name?.trim().toLowerCase()).filter(Boolean)).size;
+}
+
+/** Días distintos con notas publicadas (en la hora de la Ciudad de México). */
+function daysIn(articles: readonly Article[]): number {
+  const day = new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City',
+    dateStyle: 'short',
+  });
+  return new Set(
+    articles.flatMap((a) => (a.published_at ? [day.format(new Date(a.published_at))] : [])),
+  ).size;
+}
 
 export function Dossier({
   search,
@@ -159,7 +176,7 @@ export function Dossier({
     filters: { range, categoryIds, stateCode },
     listFilter,
   });
-  // Las que descartó la IA solo salen con su botón (ADR-0117).
+  // Las descartadas solo salen con su botón (ADR-0117).
   const discarded = discardedCount(articles);
   // «Relevantes» cuenta solo esas entre las que se ven: con «No relevantes» o
   // con las descartadas encendidas, el número no se infla (revisión 18/11).
@@ -167,8 +184,6 @@ export function Dossier({
   const categories = categoriesIn(relevant).slice(0, TOP_CATEGORIES);
   const view: DossierView = listOpen ? 'list' : 'chrono';
   const title = `${search.concepts.map((c) => c.name).join(', ')} · ${search.region_name}`;
-  const sources =
-    search.providers && search.providers.length > 0 ? ` · ${providersLabel(search.providers)}` : '';
   return (
     <aside
       aria-label="Expediente de la consulta"
@@ -189,7 +204,7 @@ export function Dossier({
             </p>
             <h2
               className="mt-1 truncate text-[14px] leading-snug font-semibold text-slate-50"
-              title={`${title}${sources}`}
+              title={title}
             >
               <DecodeText text={title} />
             </h2>
@@ -228,8 +243,8 @@ export function Dossier({
             <dl className="grid grid-cols-4 gap-1.5">
               <Kpi label="Relevantes" value={relevantShown} tone="cyan" order={0} />
               <Kpi label="Estados" value={states.length} tone="green" order={1} />
-              <Kpi label="Créditos" value={search.credits_used} tone="violet" order={2} />
-              <Kpi label="IA USD" value={search.llm_cost_usd} tone="sky" order={3} format={usd} />
+              <Kpi label="Medios" value={outletsIn(relevant)} tone="violet" order={2} />
+              <Kpi label="Días" value={daysIn(relevant)} tone="sky" order={3} />
             </dl>
             {categories.length > 0 && (
               <div className="space-y-1.5">
@@ -284,7 +299,7 @@ export function Dossier({
           <p className="text-[11px] text-slate-300">
             <span className="text-sky-300">{relevantShown}</span> relevantes ·{' '}
             <span className="text-emerald-300">{states.length}</span> estados ·{' '}
-            {search.credits_used} créditos · IA {usd(search.llm_cost_usd)} USD
+            <span className="text-violet-300">{outletsIn(relevant)}</span> medios
           </p>
         )}
       </section>
@@ -318,7 +333,7 @@ export function Dossier({
           </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
-          {/* Trajo notas pero la IA no dejó ninguna: que no parezca vacía. */}
+          {/* Trajo notas pero ninguna quedó como relevante: que no parezca vacía. */}
           <HiddenAllNotice articles={articles} />
           {listOpen ? (
             <ResultsList
