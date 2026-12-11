@@ -175,20 +175,15 @@ describe('store de Explorar', () => {
 
     expect(useExplorerStore.getState().panelOpen).toBe(false);
     // Se recuerdan las preferencias (ya no la velocidad: siempre es lenta,
-    // 11/11/2026), el último caso usado (9.3), las fuentes elegidas (F12.2) y
-    // la búsqueda abierta con su consulta (para volver a
-    // ella tras ir a otro módulo, 10/11/2026); nunca el panel.
+    // 11/11/2026), el último caso usado (9.3) y las fuentes elegidas (F12.2);
+    // nunca el panel ni la consulta abierta (el monitor se ve nuevo al
+    // entrar, 10/12/2026).
     const state = useExplorerStore.getState();
     expect(useExplorerStore.persist.getOptions().partialize?.(state)).toEqual({
       earth: state.earth,
       lastCaseId: state.lastCaseId,
       sources: state.sources,
       sourcesChosen: state.sourcesChosen,
-      searchId: state.searchId,
-      regionId: state.regionId,
-      conceptIds: state.conceptIds,
-      subdivisionIds: state.subdivisionIds,
-      range: state.range,
     });
     useExplorerStore.getState().setPanelOpen(true);
   });
@@ -209,12 +204,12 @@ describe('store de Explorar', () => {
     expect(await migrate?.({ earth: 'night' }, 1)).toEqual({ earth: 'night' });
   });
 
-  it('recuerda la búsqueda abierta para volver a ella', () => {
+  it('no recuerda la búsqueda abierta: al entrar el monitor se ve nuevo', () => {
     useExplorerStore.getState().openSearch('b01afb0d-0000-4000-8000-000000000001');
 
     const saved = useExplorerStore.persist.getOptions().partialize?.(useExplorerStore.getState());
 
-    expect(saved).toMatchObject({ searchId: 'b01afb0d-0000-4000-8000-000000000001' });
+    expect(saved).not.toHaveProperty('searchId');
     useExplorerStore.getState().openSearch(null);
   });
 
