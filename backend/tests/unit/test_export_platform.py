@@ -1,11 +1,10 @@
-"""Columna «plataforma» del CSV y ``platform`` de la API (ADR-0115)."""
+"""Columnas del CSV («plataforma», ADR-0115) y ``platform`` de la API."""
 
 import csv
 import io
 from dataclasses import replace
 
-from app.adapters.reports.exports import CSV_COLUMNS, to_csv
-from app.adapters.reports.labels import PROVIDER_LABEL
+from app.adapters.reports.exports import CSV_COLUMNS, to_csv, to_geojson
 from app.api.v1.schemas.articles import ArticleOut
 from app.application.use_cases.reports import ExportData
 from tests.unit.application.test_reports_use_case import NOW, item, search
@@ -39,9 +38,16 @@ def test_el_csv_dice_en_que_plataforma_se_publico_cada_nota() -> None:
     assert [r["plataforma"] for r in rows()] == ["Noticias", "Facebook", "Otros sitios"]
 
 
-def test_el_csv_nombra_google_web_como_proveedor() -> None:
-    assert rows()[1]["proveedores"] == "Google web (SearchApi)"
-    assert PROVIDER_LABEL["searchapi_web"] == "Google web (SearchApi)"
+def test_las_exportaciones_no_dicen_por_que_proveedor_llego_cada_nota() -> None:
+    # Benji, 11/12/2026: «quita también la columna de fuente del CSV» (ADR-0127).
+    assert "proveedores" not in CSV_COLUMNS
+    assert "resumen_automatico" not in CSV_COLUMNS
+    assert "resumen" in CSV_COLUMNS
+    data = ExportData(search(), "México", (NEWS_NOTE, FACEBOOK_POST, OTHER_SITE), NOW)
+    for raw in (to_csv(data), to_geojson(data)):
+        text = raw.decode("utf-8-sig")
+        assert "SearchApi" not in text
+        assert "proveedores" not in text
 
 
 def test_la_api_entrega_la_plataforma_calculada_al_leer() -> None:

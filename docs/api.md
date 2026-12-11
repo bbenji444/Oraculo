@@ -590,7 +590,7 @@ content-disposition: attachment; filename="reporte-extorsion-jalisco-2026-10-17.
 ```
 
 ```text
-titulo,medio,plataforma,publicada,lugar,precision,dentro_de_la_region,latitud,longitud,conceptos,resumen_automatico,proveedores,link
+titulo,medio,plataforma,publicada,lugar,precision,dentro_de_la_region,latitud,longitud,conceptos,resumen,link
 "Morelos en llamas y Sheinbaum pide ""un mes para consulta"", escribe Salvador García Soto",eluniversal.com.mx,Noticias,17/10/2026 06:32,Municipio Cuernavaca,Municipio,no,18.9331479002984,-99.25995256354925,…
 ```
 
