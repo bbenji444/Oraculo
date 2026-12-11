@@ -225,3 +225,27 @@ export function standingNote(
     reason: text ? `${prefix}: ${text}` : null,
   };
 }
+
+/**
+ * Aviso de «la IA no dejó ninguna»: la búsqueda trajo notas, pero ninguna se
+ * ve sin los interruptores (Benji, 10/12/2026: con 30 notas el expediente se
+ * veía vacío y parecía que el buscador no servía).
+ *
+ * @param articles Todas las notas de la búsqueda.
+ * @param showIrrelevant Si ya se ven las cercanas.
+ * @param showDiscarded Si ya se ven las que descartó la IA.
+ * @returns El texto del aviso, o `null` si hay alguna a la vista, si no hay
+ *   notas o si ya se están viendo todas.
+ * @example hiddenAllMessage(treintaDescartadas, false, false)
+ * // 'Se encontraron 30 notas, pero la IA no consideró ninguna del tema.'
+ */
+export function hiddenAllMessage(
+  articles: readonly Pick<Article, 'concepts'>[],
+  showIrrelevant: boolean,
+  showDiscarded: boolean,
+): string | null {
+  if (articles.length === 0 || (showIrrelevant && showDiscarded)) return null;
+  if (articles.some((article) => isShown(article, showIrrelevant, showDiscarded))) return null;
+  if (articles.length === 1) return 'Se encontró 1 nota, pero la IA no la consideró del tema.';
+  return `Se encontraron ${String(articles.length)} notas, pero la IA no consideró ninguna del tema.`;
+}

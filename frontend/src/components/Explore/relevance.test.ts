@@ -8,6 +8,7 @@ import {
   CONFIRMED_SCORE,
   discardedCount,
   discardedToggleLabel,
+  hiddenAllMessage,
   isShown,
   judgementBand,
   MIN_RELATED_SCORE,
@@ -214,5 +215,35 @@ describe('standingNote', () => {
     expect(standingNote(two)?.reason).toBe('Por qué no: Es de otro estado.');
     expect(standingNote(note(11, [judgement(false, 0.4)]))?.reason).toBeNull();
     expect(standingNote(UNJUDGED)).toMatchObject({ badge: 'Sin revisar', reason: null });
+  });
+});
+
+describe('hiddenAllMessage (Benji, 10/12/2026)', () => {
+  // Como «datos y redes de sistema acosta»: 30 notas, ninguna relevante.
+  const hidden = [
+    note(1, [judgement(false, 0.4)]),
+    note(2, [judgement(false, 0.1)]),
+    note(3, [judgement(false, 0.2)]),
+  ];
+
+  it('avisa cuando la búsqueda trajo notas y ninguna se ve', () => {
+    expect(hiddenAllMessage(hidden, false, false)).toBe(
+      'Se encontraron 3 notas, pero la IA no consideró ninguna del tema.',
+    );
+    // Con solo las cercanas a la vista sigue faltando ver las descartadas,
+    // pero ya se ve una: no hay aviso.
+    expect(hiddenAllMessage(hidden, true, false)).toBeNull();
+  });
+
+  it('no avisa si hay alguna relevante, si no hay notas o si ya se ven todas', () => {
+    expect(hiddenAllMessage([...hidden, note(4, [judgement(true, 0.9)])], false, false)).toBeNull();
+    expect(hiddenAllMessage([], false, false)).toBeNull();
+    expect(hiddenAllMessage(hidden, true, true)).toBeNull();
+  });
+
+  it('con una sola nota lo dice en singular', () => {
+    expect(hiddenAllMessage([note(1, [judgement(false, 0.1)])], false, false)).toBe(
+      'Se encontró 1 nota, pero la IA no la consideró del tema.',
+    );
   });
 });
