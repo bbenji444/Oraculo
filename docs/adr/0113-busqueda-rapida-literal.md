@@ -115,3 +115,13 @@ Al revisar el pipeline apareció otro problema, sin relación con la IA:
 - **El literal ocupa uno de los 12 lugares de frases** (`OPEN_MAX_PHRASES`): si la IA propone 12, la última se queda fuera. Google News RSS no recibe más consultas que antes.
 - **No se probó con la IA real:** hay que hacer una búsqueda rápida real con «Hacker Eternal» para ver qué entidades y frases da `terms_v3`. Al publicar hay que reiniciar la API **y el worker** (ADR-0110), y aplicar la migración 0049.
 - **Bajar la migración 0049** borra los términos obligatorios de las búsquedas rápidas. Lo demás sigue igual.
+
+## Revisión del 11/12/2026: ante la duda, es un nombre
+
+- **Qué pasó.** El 10/12 (`terms_v4`) se decidió lo contrario: «ante la duda, `entities` va vacía», y un texto todo en mayúsculas se pasaba a minúsculas antes de dárselo a la IA. Con eso «DATOS Y REDES DE SISTEMA ACOSTA» se buscó como el tema «robo de datos»: el expediente de Benji (Ciudad de México, 5 a 11 de diciembre) se llenó de hackeos a LG y Nestlé, robos de autos y una nota del Ejército. Comparado con Google, es una empresa de TI de la Col. Juárez (CDMX) sin ninguna noticia: la frase exacta trajo 0 en Google Noticias y 0 en Google web.
+- **Decisión (Benji):** solo se muestran notas que mencionen el nombre; si no hay, se dice.
+  - `terms_v5`: el nombre de una empresa, negocio, sistema, institución o persona es nombre propio aunque lleve palabras comunes o venga en mayúsculas; ante la duda, es nombre. En un nombre largo, `entities` lleva el nombre completo y su parte distintiva («SISTEMA ACOSTA»), nunca solo palabras comunes ni un apellido solo.
+  - El texto llega a la IA como se escribió (se quitó `calm_shouting`).
+  - El juez de un concepto abierto sin entidad ya no oye «es un tema general»: si lo pedido nombra a alguien en particular, la nota debe tratar de ese.
+  - Sin notas, el Centro de mando muestra «Ninguna noticia habla de «…» en <región> del <fecha> al <fecha>» con «Ajustar consulta» (`NoNewsCard`).
+- **Riesgo que se acepta:** un tema escrito como nombre («Robo De Autos») puede tomarse como nombre y traer menos notas. Se prefiere una búsqueda vacía bien explicada a un expediente con notas de otro tema.

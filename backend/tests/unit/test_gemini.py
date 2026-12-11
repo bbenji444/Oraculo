@@ -202,8 +202,9 @@ def test_un_concepto_exacto_se_presenta_como_antes() -> None:
     ) in prompt
 
 
-def test_un_tema_general_en_mayusculas_no_se_juzga_como_nombre_propio() -> None:
-    # Benji, 10/12/2026: la IA exigía «Sistema Acosta» y dejó 0 relevantes.
+def test_sin_entidad_el_juez_no_acepta_notas_de_otra_empresa_por_el_tema() -> None:
+    # Benji, 11/12/2026: con «es un tema general» pasaron hackeos a LG y
+    # Nestlé como relevantes para «DATOS Y REDES DE SISTEMA ACOSTA».
     tema = ConceptBrief(
         9,
         "DATOS Y REDES DE SISTEMA ACOSTA",
@@ -217,9 +218,10 @@ def test_un_tema_general_en_mayusculas_no_se_juzga_como_nombre_propio() -> None:
 
     prompt = build_prompt(replace(REQUEST, concepts=[tema, eternal]))
 
-    assert "Lo que busca el analista: datos y redes de sistema acosta (" in prompt
-    general = "Es un tema general: juzga por el tema y no exijas que la nota nombre"
-    assert prompt.count(general) == 1
+    assert "Lo que busca el analista: DATOS Y REDES DE SISTEMA ACOSTA (" in prompt
+    assert "Es un tema general" not in prompt
+    particular = "si lo que busca nombra a una empresa, persona, sistema o grupo en particular"
+    assert prompt.lower().count(particular) == 1
     # Con entidad pedida sigue siendo condición, sin la frase del tema general.
     assert "Debe hablar de: eternal." in prompt
 
