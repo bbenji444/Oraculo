@@ -26,9 +26,13 @@ from app.domain.core_terms import CoreTerms
 from app.domain.errors import InvalidRequestError
 from app.domain.region import RegionLevel
 
-# GDELT solo cubre los últimos 3 meses (documentación de DOC 2.0); una
-# ventana mayor daría resultados incompletos sin avisar.
-MAX_WINDOW_DAYS = 90
+# Hasta 5 años hacia atrás (Benji, 11/12/2026: búsquedas generales de varios
+# años). 1827 días = 5 años con un 29 de febrero, contando los dos extremos.
+# Antes eran 90 porque GDELT solo cubre 3 meses; ahora a GDELT solo se le
+# pide lo que cubre (adapters/providers/gdelt.py) y las demás fuentes
+# (Google News, SearchApi) aceptan cualquier rango.
+MAX_WINDOW_DAYS = 1827
+MAX_WINDOW_LABEL = "5 años"
 # El sistema monitorea prensa en español (ADR-0009).
 SEARCH_LANGUAGE = "es"
 SEARCH_LANGUAGE_LABEL = "español"
@@ -91,7 +95,7 @@ class DateWindow:
         (Benji, 11/11/2026: «me siguen saliendo notas del martes 10»).
 
         Args:
-            days: Cuántos días, contando hoy (1 a 90).
+            days: Cuántos días, contando hoy (1 a ``MAX_WINDOW_DAYS``).
             today: Fecha de hoy en la Ciudad de México.
 
         Returns:
@@ -102,8 +106,7 @@ class DateWindow:
         """
         if not 1 <= days <= MAX_WINDOW_DAYS:
             raise InvalidRequestError(
-                f"El rango debe ser de 1 a {MAX_WINDOW_DAYS} días "
-                "(GDELT solo cubre los últimos 3 meses).",
+                f"El rango debe ser de 1 a {MAX_WINDOW_DAYS} días ({MAX_WINDOW_LABEL}).",
                 {"days": days},
             )
         return cls(today - timedelta(days=days - 1), today, days)
@@ -121,7 +124,7 @@ class DateWindow:
 
         Raises:
             InvalidRequestError: Si las fechas están al revés o el rango
-                pasa de 90 días.
+                pasa de 5 años (``MAX_WINDOW_DAYS``).
         """
         if date_to < date_from:
             raise InvalidRequestError(
@@ -130,7 +133,7 @@ class DateWindow:
             )
         if (date_to - date_from).days + 1 > MAX_WINDOW_DAYS:
             raise InvalidRequestError(
-                f"El rango puede abarcar hasta {MAX_WINDOW_DAYS} días.",
+                f"El rango puede abarcar hasta {MAX_WINDOW_LABEL}.",
                 {"date_from": date_from.isoformat(), "date_to": date_to.isoformat()},
             )
         return cls(date_from, date_to, None)

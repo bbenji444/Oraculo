@@ -208,7 +208,7 @@ def test_lanzar_crea_la_busqueda_pendiente_y_la_encola(
         ({"concept_ids": []}, (422, "invalid_request")),
         ({"concept_ids": [999999]}, (404, "concept_not_found")),
         ({"region_id": 999999}, (404, "region_not_found")),
-        ({"days": 120}, (422, "invalid_request")),
+        ({"days": 1828}, (422, "invalid_request")),
         ({"date_from": "2026-10-01"}, (422, "invalid_request")),
         ({"date_from": "2026-10-07", "date_to": "2026-10-01"}, (422, "invalid_request")),
     ],

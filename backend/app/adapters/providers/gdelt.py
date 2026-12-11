@@ -14,10 +14,11 @@ No hace: no deduplica ni lee las notas.
 """
 
 import json
-from datetime import UTC, date, datetime, time
+from collections.abc import Callable
+from datetime import UTC, date, datetime, time, timedelta
 
 from app.adapters.providers.http import ProviderHttpClient
-from app.application.clock import MEXICO_CITY
+from app.application.clock import MEXICO_CITY, mexico_city_today
 from app.application.ports.providers import ProviderResponse
 from app.domain.articles import InvalidArticleError, RawArticle
 from app.domain.errors import (
@@ -44,6 +45,8 @@ _GDELT_DATETIME = "%Y%m%d%H%M%S"
 # (fixture gdelt_jalisco_1d.json).
 _SEENDATE = "%Y%m%dT%H%M%SZ"
 _END_OF_DAY = time(23, 59, 59)
+# DOC 2.0 solo cubre los últimos 3 meses (documentación de arriba).
+GDELT_MAX_DAYS = 90
 
 
 def _utc_stamp(day: date, at: time) -> str:
@@ -51,19 +54,35 @@ def _utc_stamp(day: date, at: time) -> str:
     return datetime.combine(day, at, tzinfo=MEXICO_CITY).astimezone(UTC).strftime(_GDELT_DATETIME)
 
 
-def time_params(window: DateWindow) -> dict[str, str]:
+def coverage_start(today: date) -> date:
+    """Primer día que GDELT todavía cubre (``GDELT_MAX_DAYS`` contando hoy).
+
+    Args:
+        today: Hoy en la Ciudad de México.
+
+    Returns:
+        El día más viejo que se le puede pedir.
+    """
+    return today - timedelta(days=GDELT_MAX_DAYS - 1)
+
+
+def time_params(window: DateWindow, today: date) -> dict[str, str]:
     """Parámetros de tiempo: ``timespan`` relativo o fechas fijas en UTC.
+
+    Una búsqueda puede abarcar hasta 5 años (``MAX_WINDOW_DAYS``), pero GDELT
+    solo cubre los últimos 3 meses: se le pide solo esa parte.
 
     Args:
         window: Rango de la búsqueda (días en hora de la Ciudad de México).
+        today: Hoy en la Ciudad de México.
 
     Returns:
         ``{"timespan": "7d"}`` o ``{"startdatetime": ..., "enddatetime": ...}``.
     """
     if window.relative_days is not None:
-        return {"timespan": f"{window.relative_days}d"}
+        return {"timespan": f"{min(window.relative_days, GDELT_MAX_DAYS)}d"}
     return {
-        "startdatetime": _utc_stamp(window.date_from, time.min),
+        "startdatetime": _utc_stamp(max(window.date_from, coverage_start(today)), time.min),
         "enddatetime": _utc_stamp(window.date_to, _END_OF_DAY),
     }
 
@@ -133,15 +152,23 @@ def parse_articles(body: str) -> tuple[list[RawArticle], int]:
 class GdeltProvider:
     """``NewsProviderPort`` para GDELT DOC 2.0 (desactivado por defecto, ADR-0012)."""
 
-    def __init__(self, http: ProviderHttpClient, *, enabled: bool) -> None:
+    def __init__(
+        self,
+        http: ProviderHttpClient,
+        *,
+        enabled: bool,
+        today: Callable[[], date] = mexico_city_today,
+    ) -> None:
         """Recibe el cliente HTTP ya configurado (con la pausa entre peticiones).
 
         Args:
             http: Cliente HTTP de GDELT.
             enabled: ``GDELT_ENABLED``. Si es ``False`` no consulta nada.
+            today: Hoy en la Ciudad de México (las pruebas fijan el día).
         """
         self._http = http
         self._enabled = enabled
+        self._today = today
 
     @property
     def provider(self) -> Provider:
@@ -160,7 +187,7 @@ class GdeltProvider:
             "format": "json",
             "maxrecords": str(MAX_RECORDS),
             "sort": SORT,
-            **time_params(query.window),
+            **time_params(query.window, self._today()),
         }
 
     def estimate_cost(self, query: PlannedQuery) -> int:
@@ -177,6 +204,9 @@ class GdeltProvider:
         """
         if not self._enabled:
             raise ProviderNotConfiguredError(DISABLED_MESSAGE, provider=Provider.GDELT.value)
+        if query.window.date_to < coverage_start(self._today()):
+            # Todo el rango es anterior a lo que cubre GDELT: no hay qué pedir.
+            return ProviderResponse(articles=(), http_status=200, params={}, body="", discarded=0)
         params = self.request_params(query)
         outcome = await self._http.get_with_history(GDELT_URL, params)
         response = outcome.response

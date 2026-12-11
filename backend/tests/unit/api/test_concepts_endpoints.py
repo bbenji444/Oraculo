@@ -171,7 +171,7 @@ def test_probar_concepto_guardado(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     ("params", "code"),
-    [({"region_id": 999}, "region_not_found"), ({"region_id": 3, "days": 365}, "invalid_request")],
+    [({"region_id": 999}, "region_not_found"), ({"region_id": 3, "days": 1828}, "invalid_request")],
 )
 def test_probar_con_region_o_rango_invalidos(
     client: TestClient, params: dict[str, int], code: str
