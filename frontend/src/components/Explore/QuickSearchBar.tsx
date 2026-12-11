@@ -98,6 +98,18 @@ export function QuickSearchBar({ providers, busy, initialText = '' }: QuickSearc
         <p role="alert" className="mt-1 text-xs text-rose-300">
           {start.error.message}
         </p>
+      ) : start.isPending ? (
+        // La IA tarda unos segundos en armar las frases antes de que arranque
+        // el radar; sin esto parecía que el botón no hacía nada (Benji,
+        // 10/12/2026).
+        <p role="status" className="quick-pending mt-1 text-xs text-sky-200">
+          <span aria-hidden="true" className="quick-pending__dot" />
+          La IA está armando la búsqueda con lo que escribiste…
+        </p>
+      ) : busy ? (
+        <p role="status" className="mt-1 text-xs text-amber-200/90">
+          Hay una búsqueda en curso: espera a que termine o cancélala para lanzar otra.
+        </p>
       ) : (
         <p className="quick-help mt-1 text-[11px] text-slate-500">
           Sin guardar un concepto: la IA arma las búsquedas y descarta las notas que no tratan de lo

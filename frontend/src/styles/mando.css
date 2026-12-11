@@ -1999,3 +1999,30 @@
   color: rgb(203 213 225);
   font-size: 11px;
 }
+
+/* «La IA está armando la búsqueda…» (QuickSearchBar, 10/12/2026): un punto
+   que late mientras la IA propone las frases, antes de que arranque el radar. */
+.quick-pending {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.quick-pending__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 9999px;
+  background: rgb(56 189 248);
+  animation: quick-pending-pulse 1s ease-in-out infinite;
+}
+@keyframes quick-pending-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-pending__dot {
+    animation: none;
+  }
+}

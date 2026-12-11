@@ -156,6 +156,50 @@ describe('QuickSearchBar', () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Búsqueda rápida' }).disabled,
     ).toBe(true);
+    // Dice por qué está gris (Benji, 10/12/2026).
+    expect(screen.getByRole('status').textContent).toContain('Hay una búsqueda en curso');
+  });
+
+  it('mientras la IA arma la búsqueda lo dice debajo (Benji, 10/12/2026)', async () => {
+    stubApi();
+    // La respuesta no llega hasta que la prueba la suelta.
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        url.includes('regions')
+          ? Promise.resolve(
+              new Response(JSON.stringify({ items: [MEXICO], next_cursor: null }), {
+                headers: { 'Content-Type': 'application/json' },
+              }),
+            )
+          : new Promise<Response>((resolve) => {
+              answer = resolve;
+            }),
+      ),
+    );
+    renderWith(<QuickSearchBar providers={['google_news_rss']} busy={false} />);
+    fireEvent.change(screen.getByLabelText('Busca noticias como en Google'), {
+      target: { value: 'filtraciones de datos' },
+    });
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Búsqueda rápida' });
+    await waitFor(() => {
+      expect(button.disabled).toBe(false);
+    });
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toContain('La IA está armando la búsqueda');
+    });
+    answer(
+      new Response(JSON.stringify(STARTED), {
+        status: 202,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    await waitFor(() => {
+      expect(useExplorerStore.getState().searchId).toBe('b01afb0d');
+    });
   });
 });
 
