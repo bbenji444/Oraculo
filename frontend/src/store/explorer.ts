@@ -172,6 +172,13 @@ export type HomeTarget = 'mexico' | 'atlantic';
 const RANGE_DAYS: Record<Exclude<RangeKind, 'custom'>, number> = { today: 1, '7': 7, '30': 30 };
 
 /**
+ * Días que puede abarcar un rango personalizado: 5 años, espejo de
+ * `MAX_WINDOW_DAYS` del servidor (backend/app/domain/queries.py; Benji,
+ * 11/12/2026). Antes eran 90 y el servidor rechazaba los rangos más largos.
+ */
+export const MAX_RANGE_DAYS = 1827;
+
+/**
  * Cuerpo para estimar o lanzar la búsqueda, o `null` si aún falta algo.
  *
  * Las subdivisiones solo se mandan si van con un concepto que no es tema

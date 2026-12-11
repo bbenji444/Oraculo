@@ -725,13 +725,185 @@
   transform-origin: bottom left;
   animation-name: hud-menu-in-up;
 }
+/* El título es un botón: abre la vista de meses y luego la de años (Benji,
+   11/12/2026). Al pasar el mouse se ilumina, se subraya con un haz y la
+   flechita baja. */
 .hud-calendar-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 4px;
+  padding: 0.35rem 0.55rem;
   color: var(--hud-ink);
   font: 600 11px/1 var(--font-display);
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
+  /* «SEPTIEMBRE DE 2026» cabe en un renglón del calendario más angosto. */
+  white-space: nowrap;
   text-transform: uppercase;
   text-shadow: 0 0 12px rgb(0 210 255 / 0.5);
   animation: hud-calendar-title 0.45s var(--hud-ease) both;
+  transition:
+    background-color 0.2s var(--hud-ease),
+    color 0.2s var(--hud-ease),
+    box-shadow 0.2s var(--hud-ease);
+}
+.hud-calendar-title::after {
+  content: '';
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.15rem;
+  left: 0.55rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hud-cyan), transparent);
+  opacity: 0;
+  transform: scaleX(0.2);
+  transition:
+    opacity 0.25s var(--hud-ease),
+    transform 0.35s var(--hud-ease);
+}
+.hud-calendar-title:hover:not(:disabled),
+.hud-calendar-title:focus-visible {
+  background: rgb(0 210 255 / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(0 210 255 / 0.35);
+  color: #fff;
+  outline: none;
+}
+.hud-calendar-title:hover:not(:disabled)::after,
+.hud-calendar-title:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+.hud-calendar-title:disabled {
+  cursor: default;
+}
+.hud-calendar-title-icon {
+  font-size: 14px;
+  transition: transform 0.25s var(--hud-ease);
+}
+.hud-calendar-title:hover .hud-calendar-title-icon {
+  transform: translateY(2px);
+}
+/* Las flechas se asoman hacia el lado al que llevan. */
+.hud-calendar-arrow {
+  transition:
+    transform 0.2s var(--hud-ease),
+    box-shadow 0.2s var(--hud-ease),
+    opacity 0.2s var(--hud-ease);
+}
+.hud-calendar-arrow[data-side='prev']:hover:not(:disabled) {
+  transform: translateX(-2px);
+}
+.hud-calendar-arrow[data-side='next']:hover:not(:disabled) {
+  transform: translateX(2px);
+}
+.hud-calendar-arrow:hover:not(:disabled) {
+  box-shadow: 0 0 12px rgb(0 210 255 / 0.35);
+}
+.hud-calendar-arrow:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.hud-calendar-arrow:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+/* Meses o años: una cuadrícula de 3 × 4 que entra con un acercamiento. */
+.hud-calendar-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  min-height: 15.5rem;
+  align-content: center;
+  animation: hud-calendar-zoom 0.32s var(--hud-ease) both;
+}
+.hud-calendar-cell {
+  position: relative;
+  overflow: hidden;
+  height: 3.4rem;
+  border: 1px solid rgb(0 210 255 / 0.12);
+  border-radius: 4px;
+  background: rgb(0 210 255 / 0.03);
+  color: #c4e3e8;
+  font: 600 12px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  animation: hud-calendar-cell-in 0.38s var(--hud-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 18ms);
+  transition:
+    transform 0.2s var(--hud-ease),
+    background-color 0.2s var(--hud-ease),
+    border-color 0.2s var(--hud-ease),
+    box-shadow 0.2s var(--hud-ease),
+    color 0.2s var(--hud-ease);
+}
+/* Un haz de luz cruza la celda al pasar el mouse. */
+.hud-calendar-cell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.18), transparent 70%);
+  transform: translateX(-110%);
+  transition: transform 0.5s var(--hud-ease);
+}
+.hud-calendar-cell:hover:not(:disabled)::before,
+.hud-calendar-cell:focus-visible::before {
+  transform: translateX(110%);
+}
+.hud-calendar-cell:hover:not(:disabled),
+.hud-calendar-cell:focus-visible {
+  border-color: rgb(0 210 255 / 0.6);
+  background: rgb(0 210 255 / 0.14);
+  box-shadow: 0 0 16px rgb(0 210 255 / 0.3);
+  color: #fff;
+  outline: none;
+  transform: translateY(-2px) scale(1.03);
+}
+.hud-calendar-cell:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.hud-calendar-cell[data-today]::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--hud-cyan);
+  box-shadow: 0 0 6px var(--hud-cyan);
+  translate: -50% 0;
+}
+.hud-calendar-cell[aria-pressed='true'] {
+  border-color: var(--hud-cyan);
+  background: linear-gradient(180deg, rgb(0 210 255 / 0.5), rgb(0 150 200 / 0.35));
+  box-shadow:
+    0 0 0 1px rgb(0 210 255 / 0.35),
+    0 0 18px rgb(0 210 255 / 0.5);
+  color: #fff;
+}
+.hud-calendar-cell:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: rgb(100 116 139 / 0.35);
+  cursor: not-allowed;
+}
+/* Teléfono y tableta: sin mouse no hay «pasar encima»; el toque se nota con
+   el brillo de :active y los blancos son más altos para el dedo. */
+@media (pointer: coarse) {
+  .hud-calendar-day {
+    height: 2.3rem;
+  }
+  .hud-calendar-title {
+    padding-block: 0.5rem;
+  }
+  .hud-calendar-day:active:not(:disabled),
+  .hud-calendar-cell:active:not(:disabled) {
+    border-color: rgb(0 210 255 / 0.6);
+    background: rgb(0 210 255 / 0.2);
+    box-shadow: 0 0 16px rgb(0 210 255 / 0.35);
+    color: #fff;
+  }
 }
 .hud-calendar-week {
   display: grid;
@@ -759,12 +931,18 @@
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  /* Los días entran en diagonal, de la esquina de arriba a la de abajo. */
+  animation: hud-calendar-cell-in 0.34s var(--hud-ease) backwards;
+  animation-delay: calc((var(--i, 0) + var(--row, 0)) * 14ms);
   transition:
     transform 0.2s var(--hud-ease),
     background-color 0.2s var(--hud-ease),
     border-color 0.2s var(--hud-ease),
     box-shadow 0.2s var(--hud-ease),
     color 0.2s var(--hud-ease);
+}
+.hud-calendar-day:active:not(:disabled) {
+  transform: scale(0.88);
 }
 .hud-calendar-day[data-outside] {
   color: rgb(148 163 184 / 0.4);
@@ -776,7 +954,7 @@
   box-shadow: 0 0 14px rgb(0 210 255 / 0.3);
   color: #fff;
   outline: none;
-  transform: translateY(-1px);
+  transform: translateY(-2px) scale(1.08);
 }
 .hud-calendar-day:disabled {
   color: rgb(100 116 139 / 0.35);
@@ -1310,6 +1488,31 @@
   }
 }
 
+/* Al cambiar de vista (días ↔ meses ↔ años), la cuadrícula entra acercándose. */
+@keyframes hud-calendar-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes hud-calendar-cell-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes hud-calendar-title {
   from {
     opacity: 0;
@@ -1414,6 +1617,11 @@
   .hud-select-chevron,
   .hud-menu-option,
   .hud-calendar-day,
+  .hud-calendar-cell,
+  .hud-calendar-cell::before,
+  .hud-calendar-title,
+  .hud-calendar-title::after,
+  .hud-calendar-arrow,
   .hud-trow,
   .hud-table tbody tr,
   .hud-subtab,
@@ -1436,6 +1644,9 @@
   .hud-calendar,
   .hud-calendar-title,
   .hud-calendar-grid,
+  .hud-calendar-day,
+  .hud-calendar-cells,
+  .hud-calendar-cell,
   .hud-calendar-day[aria-pressed='true'],
   .hud-progress::after {
     animation: none;

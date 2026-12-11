@@ -20,8 +20,8 @@ import { type CSSProperties, useId, useState } from 'react';
 import { useConcepts } from '../../hooks/useConcepts';
 import { useSearch } from '../../hooks/useSearches';
 import { isFinished } from '../../services/searches';
-import { type RangeKind, useExplorerStore } from '../../store/explorer';
-import { todayInMexico } from '../../ui/calendar';
+import { MAX_RANGE_DAYS, type RangeKind, useExplorerStore } from '../../store/explorer';
+import { addDays, todayInMexico } from '../../ui/calendar';
 import { NewConceptButton } from '../Concepts/NewConceptButton';
 import { HudDatePicker } from '../ui/HudDatePicker';
 import { DownloadButtons } from './Controls';
@@ -124,13 +124,16 @@ export function DateRange() {
                   {name}
                 </label>
                 {/* Calendario propio: el del navegador no toma el estilo. No
-                    deja elegir días después de hoy ni un «hasta» antes del
-                    «desde». */}
+                    deja elegir días después de hoy, un «hasta» antes del
+                    «desde» ni un «desde» de más de 5 años antes del «hasta»
+                    (el servidor lo rechazaría). */}
                 <HudDatePicker
                   id={id}
                   label={name}
                   value={range[field]}
-                  min={field === 'to' ? range.from : undefined}
+                  min={
+                    field === 'to' ? range.from : addDays(range.to ?? today, -(MAX_RANGE_DAYS - 1))
+                  }
                   max={field === 'from' ? (range.to ?? today) : today}
                   rangeFrom={range.from}
                   rangeTo={range.to}

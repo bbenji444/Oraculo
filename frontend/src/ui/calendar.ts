@@ -132,3 +132,40 @@ export function todayInMexico(now: Date = new Date()): string {
     day: '2-digit',
   }).format(now);
 }
+
+/** Años por página en la vista de años: una cuadrícula de 4 × 3. */
+export const YEARS_PER_PAGE = 12;
+
+/** «ene», «feb»…: los meses en la vista de meses. */
+export function monthShort(month: number): string {
+  return (MONTHS[month] ?? '').slice(0, 3);
+}
+
+/** El nombre completo del mes («diciembre»), para el lector de pantalla. */
+export function monthName(month: number): string {
+  return MONTHS[month] ?? '';
+}
+
+/**
+ * Los 12 años de la página en que cae `year` (Benji, 11/12/2026: para ir a
+ * otro año sin retroceder mes por mes).
+ *
+ * @example yearsPage(2026) // [2016, 2017, …, 2027]
+ */
+export function yearsPage(year: number): number[] {
+  const first = Math.floor(year / YEARS_PER_PAGE) * YEARS_PER_PAGE;
+  return Array.from({ length: YEARS_PER_PAGE }, (_, index) => first + index);
+}
+
+/** Si todo el mes queda fuera de `[min, max]`: no tiene ningún día elegible. */
+export function monthOutOfBounds(view: MonthView, min?: string, max?: string): boolean {
+  const first = toIso(new Date(Date.UTC(view.year, view.month, 1)));
+  const last = toIso(new Date(Date.UTC(view.year, view.month + 1, 0)));
+  return (min !== undefined && last < min) || (max !== undefined && first > max);
+}
+
+/** Si todo el año queda fuera de `[min, max]`. */
+export function yearOutOfBounds(year: number, min?: string, max?: string): boolean {
+  const pad = String(year).padStart(4, '0');
+  return (min !== undefined && `${pad}-12-31` < min) || (max !== undefined && `${pad}-01-01` > max);
+}
