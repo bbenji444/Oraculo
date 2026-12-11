@@ -170,6 +170,9 @@ def test_el_prompt_v5_ante_la_duda_toma_el_nombre_de_una_empresa() -> None:
     assert "La persona escribió: DATOS Y REDES DE SISTEMA ACOSTA" in prompt
     assert "entities: DATOS Y REDES DE SISTEMA ACOSTA, SISTEMA ACOSTA." in prompt
     assert prompt.rstrip().endswith("DATOS Y REDES DE SISTEMA ACOSTA")
+    # Prueba real del 11/12: con «SERVICIOS INTEGRALES LOPEZ MORENO» la IA
+    # proponía «LOPEZ MORENO» solo, que también es el nombre de mucha gente.
+    assert 'ni solo apellidos ("Acosta", "López Moreno")' in prompt
 
 
 def test_el_esquema_estricto_pide_las_entidades() -> None:
