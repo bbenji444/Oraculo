@@ -33,7 +33,7 @@ import { formatRange, matchesListFilter, providersLabel } from '../Explore/forma
 import { discardedCount, isShown } from '../Explore/relevance';
 import { ResultsList } from '../Explore/ResultsList';
 import { SearchNotices } from '../Explore/SearchNotices';
-import { DiscardedToggle } from '../Explore/StandingNote';
+import { DiscardedToggle, HiddenAllNotice } from '../Explore/StandingNote';
 import { categoriesIn, platformFacet, statesIn } from '../Explore/timelineData';
 import { GLASS } from '../Explore/ui';
 import { CountUp } from '../ui/CountUp';
@@ -318,6 +318,8 @@ export function Dossier({
           </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
+          {/* Trajo notas pero la IA no dejó ninguna: que no parezca vacía. */}
+          <HiddenAllNotice articles={articles} />
           {listOpen ? (
             <ResultsList
               articles={shown}

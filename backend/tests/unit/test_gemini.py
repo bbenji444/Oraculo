@@ -202,6 +202,28 @@ def test_un_concepto_exacto_se_presenta_como_antes() -> None:
     ) in prompt
 
 
+def test_un_tema_general_en_mayusculas_no_se_juzga_como_nombre_propio() -> None:
+    # Benji, 10/12/2026: la IA exigía «Sistema Acosta» y dejó 0 relevantes.
+    tema = ConceptBrief(
+        9,
+        "DATOS Y REDES DE SISTEMA ACOSTA",
+        "DATOS Y REDES DE SISTEMA ACOSTA",
+        ("filtran datos", "hackean sistemas"),
+        QueryMode.OPEN,
+    )
+    eternal = replace(
+        tema, concept_id=10, description="hacker eternal", required_terms=("eternal",)
+    )
+
+    prompt = build_prompt(replace(REQUEST, concepts=[tema, eternal]))
+
+    assert "Lo que busca el analista: datos y redes de sistema acosta (" in prompt
+    general = "Es un tema general: juzga por el tema y no exijas que la nota nombre"
+    assert prompt.count(general) == 1
+    # Con entidad pedida sigue siendo condición, sin la frase del tema general.
+    assert "Debe hablar de: eternal." in prompt
+
+
 def test_un_concepto_abierto_se_juzga_contra_lo_que_escribio_el_analista() -> None:
     hackeos = ConceptBrief(
         8,

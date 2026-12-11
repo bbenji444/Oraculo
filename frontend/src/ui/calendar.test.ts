@@ -7,11 +7,15 @@ import {
   longDate,
   monthGrid,
   monthOf,
+  monthOutOfBounds,
+  monthShort,
   monthTitle,
   outOfBounds,
   shiftMonth,
   shortDate,
   todayInMexico,
+  yearOutOfBounds,
+  yearsPage,
 } from './calendar';
 
 describe('cuadrícula del mes', () => {
@@ -64,5 +68,31 @@ describe('cómo se lee', () => {
   it('hoy es el día de la Ciudad de México, no el de UTC', () => {
     // 28/10/2026 a las 23:30 en CDMX ya es 29 en UTC.
     expect(todayInMexico(new Date('2026-10-29T05:30:00Z'))).toBe('2026-10-28');
+  });
+});
+
+describe('meses y años del calendario (Benji, 11/12/2026)', () => {
+  it('los años van en páginas de 12', () => {
+    expect(yearsPage(2026)).toEqual([
+      2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027,
+    ]);
+    expect(yearsPage(2028)[0]).toBe(2028);
+  });
+
+  it('un mes o un año sin ningún día dentro del rango no se puede elegir', () => {
+    const min = '2021-12-11';
+    const max = '2026-12-11';
+    expect(monthOutOfBounds({ year: 2021, month: 10 }, min, max)).toBe(true);
+    expect(monthOutOfBounds({ year: 2021, month: 11 }, min, max)).toBe(false);
+    expect(monthOutOfBounds({ year: 2027, month: 0 }, min, max)).toBe(true);
+    expect(monthOutOfBounds({ year: 2027, month: 0 })).toBe(false);
+    expect(yearOutOfBounds(2020, min, max)).toBe(true);
+    expect(yearOutOfBounds(2021, min, max)).toBe(false);
+    expect(yearOutOfBounds(2027, min, max)).toBe(true);
+  });
+
+  it('el mes corto para la cuadrícula', () => {
+    expect(monthShort(0)).toBe('ene');
+    expect(monthShort(11)).toBe('dic');
   });
 });

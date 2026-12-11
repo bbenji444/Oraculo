@@ -145,10 +145,10 @@ def test_el_prompt_pide_el_lugar_y_su_estado() -> None:
 # --- terms_v3: nombres propios copiados tal cual (ADR-0113) ---
 
 
-def test_el_prompt_v3_exige_copiar_los_nombres_propios_tal_cual() -> None:
+def test_el_prompt_exige_copiar_los_nombres_propios_tal_cual() -> None:
     prompt = build_terms_prompt(TermSuggestionRequest("hacker eternal", 12, 6))
 
-    assert TERMS_PROMPT_VERSION == "terms_v3"
+    assert TERMS_PROMPT_VERSION == "terms_v4"
     assert "Copia EXACTOS los nombres propios" in prompt
     assert '"hacker" no es "hackeo"' in prompt
     assert "TODAS las frases lo llevan" in prompt
@@ -158,6 +158,14 @@ def test_el_prompt_v3_exige_copiar_los_nombres_propios_tal_cual() -> None:
     # Ejemplo resuelto con el caso de Benji.
     assert "La persona escribió: hacker eternal" in prompt
     assert prompt.rstrip().endswith("hacker eternal")
+
+
+def test_el_prompt_v4_ante_la_duda_no_vuelve_obligatorio_un_nombre() -> None:
+    # Benji, 10/12/2026: «sistema acosta» en un tema general dejó 0 notas.
+    prompt = build_terms_prompt(TermSuggestionRequest("datos y redes de sistema acosta", 12, 6))
+
+    assert "Ante la duda, entities va vacía" in prompt
+    assert '"datos y redes de sistema acosta"' in prompt
 
 
 def test_el_esquema_estricto_pide_las_entidades() -> None:

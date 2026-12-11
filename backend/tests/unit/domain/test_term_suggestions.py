@@ -14,6 +14,7 @@ from app.domain.term_suggestions import (
     MAX_SUGGESTED_EXCLUSIONS,
     QUICK_MIN_USEFUL_CHARS,
     EmptySuggestionError,
+    calm_shouting,
     clean_suggestion,
     literal_entities,
     literal_fits,
@@ -331,3 +332,18 @@ def test_el_literal_debe_caber_con_el_lugar_y_las_fechas() -> None:
     assert literal_fits(LONG_TEXT, jalisco, ("curso",), week)
     # 32 palabras más el lugar y «when:7d» pasan del límite de Google.
     assert not literal_fits(longest, jalisco, (), week)
+
+
+def test_un_texto_todo_en_mayusculas_pasa_a_minusculas() -> None:
+    # Benji, 10/12/2026: en mayúsculas la IA volvió obligatorio «SISTEMA
+    # ACOSTA» y descartó las 30 notas de un tema general.
+    assert calm_shouting("DATOS Y REDES DE SISTEMA ACOSTA") == "datos y redes de sistema acosta"
+    assert validated_intent("DATOS Y REDES DE SISTEMA ACOSTA", quick=True) == (
+        "datos y redes de sistema acosta"
+    )
+
+
+def test_una_sigla_sola_o_un_texto_con_minusculas_no_cambian() -> None:
+    assert calm_shouting("PEMEX") == "PEMEX"
+    assert calm_shouting("CJNG 2026") == "CJNG 2026"
+    assert calm_shouting("ataques del CJNG en Jalisco") == "ataques del CJNG en Jalisco"

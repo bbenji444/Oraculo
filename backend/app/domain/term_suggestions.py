@@ -498,6 +498,38 @@ def _quick_intent_error() -> ConceptValidationError:
     )
 
 
+# Palabras con letras desde las que un texto todo en mayúsculas se toma como
+# escrito así por costumbre: una sola («PEMEX», «CJNG») sí puede ser sigla.
+SHOUTING_MIN_WORDS = 2
+
+
+def calm_shouting(text: str) -> str:
+    """Pasa a minúsculas un texto escrito todo en mayúsculas.
+
+    En mayúsculas todo parece nombre propio: con «DATOS Y REDES DE SISTEMA
+    ACOSTA» la IA volvió obligatorio «SISTEMA ACOSTA» y descartó las 30
+    notas de la búsqueda (Benji, 10/12/2026: era un tema general). En
+    minúsculas la IA decide por el sentido; Google no distingue mayúsculas,
+    así que la búsqueda no cambia. Una sola palabra se deja igual.
+
+    Args:
+        text: Lo que escribió el analista, ya limpio.
+
+    Returns:
+        El mismo texto, o en minúsculas si venía todo en mayúsculas.
+
+    Example:
+        >>> calm_shouting("DATOS Y REDES DE SISTEMA ACOSTA")
+        'datos y redes de sistema acosta'
+        >>> calm_shouting("PEMEX")
+        'PEMEX'
+    """
+    words = [word for word in text.split() if any(char.isalpha() for char in word)]
+    if len(words) < SHOUTING_MIN_WORDS or any(char.islower() for char in text):
+        return text
+    return text.lower()
+
+
 def validated_intent(description: str, *, quick: bool = False) -> str:
     """Limpia y valida lo que el analista escribió.
 
@@ -508,13 +540,14 @@ def validated_intent(description: str, *, quick: bool = False) -> str:
             formulario de conceptos se piden ``INTENT_MIN_LENGTH`` caracteres.
 
     Returns:
-        El texto sin espacios repetidos.
+        El texto sin espacios repetidos, en minúsculas si venía todo en
+        mayúsculas (``calm_shouting``).
 
     Raises:
         ConceptValidationError: Si es muy corto o muy largo, con el campo
             ``description`` como en el formulario.
     """
-    intent = clean_text(description)
+    intent = calm_shouting(clean_text(description))
     if quick:
         useful = sum(1 for char in intent if char.isalnum())
         if useful < QUICK_MIN_USEFUL_CHARS or len(intent) > DESCRIPTION_MAX_LENGTH:

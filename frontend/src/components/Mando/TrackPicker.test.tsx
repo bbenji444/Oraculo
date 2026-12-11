@@ -7,7 +7,7 @@ import type { Category } from '../../services/categories';
 import type { Concept } from '../../services/concepts';
 import { useExplorerStore } from '../../store/explorer';
 import { TrackPicker } from './TrackPicker';
-import { trackSummary } from './trackSummary';
+import { GENERAL_SUMMARY, trackSummary } from './trackSummary';
 
 function concept(id: number, name: string, categoryId: number | null, color: string): Concept {
   return {
@@ -85,7 +85,7 @@ describe('TrackPicker', () => {
       within(anchors)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual([FGR.name, 'Con nadie en particular']);
+    ).toEqual([FGR.name, 'Búsqueda general']);
     expect(
       within(crimes)
         .getAllByRole('button')
@@ -111,22 +111,22 @@ describe('TrackPicker', () => {
     expect(summary()).toBe(`Todo lo de ${FGR.name}, de cualquier delito.`);
   });
 
-  it('un delito sin nadie elegido se busca con la FGR', () => {
-    render(<TrackPicker onClose={vi.fn()} />);
-
-    fireEvent.click(within(groups().crimes).getByRole('button', { name: 'Homicidio' }));
-
-    expect(useExplorerStore.getState().conceptIds).toEqual([FGR.id]);
-    expect(useExplorerStore.getState().subdivisionIds).toEqual([5]);
-  });
-
-  it('«Con nadie en particular» busca cada delito por su cuenta', () => {
+  it('sin nadie elegido es la búsqueda general (Benji, 11/12/2026)', () => {
     render(<TrackPicker onClose={vi.fn()} />);
     const { anchors, crimes } = groups();
 
-    fireEvent.click(within(anchors).getByRole('button', { name: 'Con nadie en particular' }));
-    expect(summary()).toBe('Elige al menos un delito.');
+    expect(
+      within(anchors)
+        .getByRole('button', { name: 'Búsqueda general' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(summary()).toBe(GENERAL_SUMMARY);
     expect(within(crimes).getByRole('button', { name: 'Todos' })).toHaveProperty('disabled', true);
+  });
+
+  it('en la búsqueda general cada delito se busca por su cuenta', () => {
+    render(<TrackPicker onClose={vi.fn()} />);
+    const { crimes } = groups();
 
     fireEvent.click(within(crimes).getByRole('button', { name: 'Homicidio' }));
     fireEvent.click(within(crimes).getByRole('button', { name: 'Secuestro' }));
@@ -144,7 +144,7 @@ describe('TrackPicker', () => {
     render(<TrackPicker onClose={vi.fn()} />);
     const { anchors } = groups();
 
-    fireEvent.click(within(anchors).getByRole('button', { name: 'Con nadie en particular' }));
+    fireEvent.click(within(anchors).getByRole('button', { name: 'Búsqueda general' }));
     expect(useExplorerStore.getState().conceptIds).toEqual([HOMICIDIO.id]);
     expect(useExplorerStore.getState().subdivisionIds).toEqual([]);
 
@@ -186,11 +186,9 @@ describe('TrackPicker', () => {
 
 describe('trackSummary', () => {
   it('dice en palabras qué trae la búsqueda', () => {
-    expect(trackSummary([], [], false)).toBe('Elige con quién o un delito.');
-    expect(trackSummary(['FGR', 'PDI'], [], false)).toBe(
-      'Todo lo de FGR o PDI, de cualquier delito.',
-    );
-    expect(trackSummary(['FGR'], ['Homicidio', 'Secuestro', 'Extorsión'], false)).toBe(
+    expect(trackSummary([], [])).toBe(GENERAL_SUMMARY);
+    expect(trackSummary(['FGR', 'PDI'], [])).toBe('Todo lo de FGR o PDI, de cualquier delito.');
+    expect(trackSummary(['FGR'], ['Homicidio', 'Secuestro', 'Extorsión'])).toBe(
       'Notas de FGR que además hablan de Homicidio, Secuestro o Extorsión.',
     );
   });

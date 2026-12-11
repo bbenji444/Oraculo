@@ -165,7 +165,7 @@ async def test_un_vacio_despues_de_429_queda_como_falla_en_provider_queries(
         transport=httpx2.MockTransport(lambda _request: responses.pop(0)),
         sleep=no_wait,
     )
-    provider = GdeltProvider(http, enabled=True)
+    provider = GdeltProvider(http, enabled=True, today=lambda: date(2026, 10, 16))
     query = d1_query(date(2026, 10, 16))
     plan = Plan(
         concept=SEED_CONCEPT,

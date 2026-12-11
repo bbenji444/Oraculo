@@ -49,14 +49,20 @@ export function shortConcept(name: string): string {
   return words.map((word) => word.charAt(0).toUpperCase()).join('');
 }
 
+/** Lo que dice la parte 01 de la frase sin concepto elegido. */
+export const GENERAL_SEARCH_LABEL = 'búsqueda general';
+
 /**
  * Los conceptos elegidos, como se leen en la frase.
  *
+ * @example conceptsLabel([]) // 'búsqueda general'
  * @example conceptsLabel(['Extorsión', 'Robo']) // 'Extorsión y Robo'
  * @example conceptsLabel(['A', 'B', 'C']) // 'A y 2 más'
  */
 export function conceptsLabel(names: readonly string[]): string {
-  if (names.length === 0) return 'elige un concepto';
+  // Sin concepto elegido es la búsqueda general: lo que se escriba arriba,
+  // como en Google (Benji, 11/12/2026). Antes decía «elige un concepto».
+  if (names.length === 0) return GENERAL_SEARCH_LABEL;
   if (names.length === 1) return names[0] ?? '';
   if (names.length === 2) return `${names[0] ?? ''} y ${names[1] ?? ''}`;
   return `${names[0] ?? ''} y ${String(names.length - 1)} más`;

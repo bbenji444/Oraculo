@@ -111,6 +111,7 @@ const CASE: Case = {
 const caseArticles: number[] = [];
 const reportRequests: string[] = [];
 const startBodies: unknown[] = [];
+const quickBodies: unknown[] = [];
 
 function respond(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -151,6 +152,22 @@ function fakeApi(input: string, init?: RequestInit): Promise<Response> {
   if (path === 'searches' && init?.method === 'POST') {
     startBodies.push(typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
     return Promise.resolve(respond({ search_id: SEARCH_ID }, 202));
+  }
+  if (path === 'searches/quick' && init?.method === 'POST') {
+    quickBodies.push(typeof init.body === 'string' ? JSON.parse(init.body) : init.body);
+    return Promise.resolve(
+      respond(
+        {
+          search_id: SEARCH_ID,
+          status: 'pending',
+          estimate: {},
+          concept: { id: 99, name: 'robo de autos' },
+          suggestion_cost_usd: 0.0001,
+          place_region: null,
+        },
+        202,
+      ),
+    );
   }
   if (path === `searches/${SEARCH_ID}/report` && init?.method === 'POST') {
     reportRequests.push(url.search);
@@ -215,6 +232,7 @@ beforeEach(() => {
   searchPolls = 0;
   caseArticles.length = 0;
   startBodies.length = 0;
+  quickBodies.length = 0;
   reportRequests.length = 0;
   window.location.hash = '#/explorar';
   useExplorerStore.setState(useExplorerStore.getInitialState(), true);
@@ -253,7 +271,7 @@ describe('flujo principal (H1, Centro de mando)', () => {
     expect(await screen.findByRole('button', { name: /^Dónde: Jalisco/ })).toBeTruthy();
 
     // 2. Concepto: su tarjeta, y Esc la cierra.
-    fireEvent.click(screen.getByRole('button', { name: /^Qué rastrear: elige un concepto/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Qué rastrear: búsqueda general/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Extorsión' }));
     expect(await screen.findByRole('button', { name: /^Qué rastrear: Extorsión/ })).toBeTruthy();
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -273,7 +291,10 @@ describe('flujo principal (H1, Centro de mando)', () => {
     expect(within(figure('Créditos')).getByText('1')).toBeTruthy();
 
     // 4. Lanzar: se envía lo elegido y la consola muestra el barrido por etapas.
+    //    Con un solo clic ya se ve que arrancó, sin esperar al servidor
+    //    (Benji, 11/12/2026: a veces tenía que darle hasta tres veces).
     fireEvent.click(within(dock).getByRole('button', { name: 'Iniciar barrido' }));
+    expect(screen.getByText('Barrido en curso · Preparando')).toBeTruthy();
     expect(await screen.findByText('Resumiendo y clasificando con la IA')).toBeTruthy();
     expect(screen.getByRole('listitem', { current: 'step' }).textContent).toBe('IA');
     expect(startBodies).toEqual([expect.objectContaining({ region_id: 272, concept_ids: [3] })]);
@@ -437,6 +458,31 @@ describe('flujo principal (H1, Centro de mando)', () => {
     renderApp();
     const link = await screen.findByRole('link', { name: 'Regresar a Oráculo' });
     expect(link.getAttribute('href')).toBe('http://172.25.18.234/');
+  });
+
+  it('la búsqueda general lanza lo escrito con «Iniciar barrido» en un clic', async () => {
+    // Benji, 11/12/2026: sin concepto es búsqueda general, como en Google.
+    renderApp();
+    const dock = screen.getByRole('region', { name: 'Centro de mando' });
+    expect(
+      within(dock).getByRole('button', { name: /^Qué rastrear: búsqueda general/ }),
+    ).toBeTruthy();
+    expect(within(dock).getByText('Escribe arriba lo que buscas.')).toBeTruthy();
+    const launch = within(dock).getByRole<HTMLButtonElement>('button', { name: 'Iniciar barrido' });
+    expect(launch.disabled).toBe(true);
+
+    fireEvent.change(within(dock).getByLabelText('Busca noticias como en Google'), {
+      target: { value: 'robo de autos' },
+    });
+    await waitFor(() => {
+      expect(launch.disabled).toBe(false);
+    });
+    fireEvent.click(launch);
+
+    expect(screen.getByText('Barrido en curso · Preparando')).toBeTruthy();
+    expect(await screen.findByText('Resumiendo y clasificando con la IA')).toBeTruthy();
+    expect(quickBodies).toEqual([expect.objectContaining({ text: 'robo de autos' })]);
+    expect(startBodies).toEqual([]);
   });
 
   it('reabrir una búsqueda del Historial no gasta nada', async () => {

@@ -391,17 +391,25 @@ def test_rango_fijo_y_su_descripcion() -> None:
     assert window.describe() == "del 01/10/2026 al 15/10/2026"
 
 
-@pytest.mark.parametrize("days", [0, 91])
+@pytest.mark.parametrize("days", [0, 1828])
 def test_ultimos_dias_fuera_de_rango(days: int) -> None:
-    with pytest.raises(InvalidRequestError, match="1 a 90"):
+    with pytest.raises(InvalidRequestError, match=r"1 a 1827 días \(5 años\)"):
         DateWindow.last_days(days, TODAY)
 
 
 def test_rango_fijo_al_reves_o_demasiado_largo() -> None:
     with pytest.raises(InvalidRequestError, match="anterior"):
         DateWindow.between(date(2026, 10, 15), date(2026, 10, 1))
-    with pytest.raises(InvalidRequestError, match="90 días"):
-        DateWindow.between(date(2026, 1, 1), date(2026, 10, 1))
+    with pytest.raises(InvalidRequestError, match="hasta 5 años"):
+        DateWindow.between(date(2021, 12, 10), date(2026, 12, 11))
+
+
+def test_se_puede_buscar_hasta_5_anos_atras() -> None:
+    # Benji, 11/12/2026: búsquedas generales de varios años (antes, 90 días).
+    window = DateWindow.between(date(2021, 12, 11), date(2026, 12, 11))
+
+    assert (window.date_to - window.date_from).days + 1 == 1827
+    assert DateWindow.last_days(1827, date(2026, 12, 11)).date_from == date(2021, 12, 11)
 
 
 def test_un_momento_cae_o_no_dentro_del_rango_en_hora_local() -> None:

@@ -28,16 +28,26 @@ export interface QuickSearchMemory {
 
 interface QuickSearchState {
   last: QuickSearchMemory | null;
+  /**
+   * Lo que está escrito ahora en la barra. En la búsqueda general, «Iniciar
+   * barrido» lanza esto mismo (Benji, 11/12/2026: un solo botón manda).
+   */
+  draft: string;
   remember: (memory: Omit<QuickSearchMemory, 'kept'>) => void;
   markKept: () => void;
+  setDraft: (draft: string) => void;
 }
 
 export const useQuickSearchStore = create<QuickSearchState>()((set) => ({
   last: null,
+  draft: '',
   remember: (memory) => {
     set({ last: { ...memory, kept: false } });
   },
   markKept: () => {
     set((state) => (state.last ? { last: { ...state.last, kept: true } } : state));
+  },
+  setDraft: (draft) => {
+    set({ draft });
   },
 }));

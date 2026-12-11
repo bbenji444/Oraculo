@@ -5,7 +5,9 @@
  *   Rastrear [01 FGR] en [02 Jalisco] durante [03 los últimos 7 días] vía [04 2 fuentes gratis]
  *
  * Cada parte entre corchetes se toca y sube una tarjeta para cambiarla (los
- * mismos controles del diseño 2). A la derecha, el costo estimado con cifras
+ * mismos controles del diseño 2). Sin concepto es la «búsqueda general»: se
+ * busca lo escrito en la barra de arriba, como en Google, y «Iniciar barrido»
+ * hace lo mismo que su «Buscar» (Benji, 11/12/2026). A la derecha, el costo estimado con cifras
  * que corren y el botón «Iniciar barrido» con aro de carga y onda expansiva.
  * Abajo, las consultas recientes y la última corrida automática para
  * reabrirlas sin costo, y arriba el reloj de la Ciudad de México con la cuenta
@@ -13,6 +15,8 @@
  *
  * La consola cambia según la consulta:
  * - sin búsqueda (o «Ajustar consulta»): la frase para armar la consulta;
+ * - recién lanzada: el barrido «Preparando» en el mismo clic, mientras el
+ *   servidor confirma (LaunchingPanel);
  * - buscando: el avance por etapas (MissionProgress);
  * - con resultados: un renglón con la consulta activa, para que el globo y el
  *   expediente tengan espacio;
@@ -40,10 +44,11 @@ import { RegionPicker } from '../Explore/RegionPicker';
 import { DateRange } from '../Explore/SearchPanel';
 import { SourceSwitches } from '../Explore/SourceSwitches';
 import { KeepQuickSearch, QuickSearchBar } from '../Explore/QuickSearchBar';
+import { useQuickInput } from '../Explore/useQuickInput';
 import { useSearchLauncher } from '../Explore/useSearchLauncher';
 import { CountUp } from '../ui/CountUp';
 import { CancelSearchButton } from './CancelSearchButton';
-import { MissionProgress } from './MissionProgress';
+import { MissionProgress, StageRail } from './MissionProgress';
 import { TrackPicker } from './TrackPicker';
 import { MANDO_GLASS } from './ui';
 import {
@@ -63,6 +68,10 @@ import {
 import { Icon } from '../ui/Icon';
 
 type Launcher = ReturnType<typeof useSearchLauncher>;
+
+// `id` del formulario de la búsqueda rápida: en la búsqueda general,
+// «Iniciar barrido» lo envía (un solo botón manda, Benji 11/12/2026).
+const QUICK_FORM_ID = 'mando-quick-search';
 
 const SLOT_TITLE: Record<MissionSlot, string> = {
   concepts: 'Qué rastrear',
@@ -194,9 +203,9 @@ function MissionSentence({ launcher }: { launcher: Launcher }) {
         : (region?.display_name ?? '…');
   return (
     <p className="mando-sentence">
-      Rastrear{' '}
-      <Token slot="concepts" index="01" value={conceptsLabel(names)} empty={names.length === 0} />{' '}
-      en <Token slot="region" index="02" value={regionName} empty={regionId === null} />{' '}
+      Rastrear {/* Sin concepto no falta nada: es la búsqueda general (Benji, 11/12/2026). */}
+      <Token slot="concepts" index="01" value={conceptsLabel(names)} /> en{' '}
+      <Token slot="region" index="02" value={regionName} empty={regionId === null} />{' '}
       {connector && `${connector} `}
       <Token slot="range" index="03" value={rangeLabel(range)} /> vía{' '}
       <Token
@@ -303,12 +312,36 @@ function CostFigure({
   );
 }
 
+/**
+ * La búsqueda general: sin concepto, se lanza lo escrito en la barra, como en
+ * Google (Benji, 11/12/2026). `null` cuando hay un concepto elegido.
+ */
+interface GeneralMode {
+  /** Si lo escrito ya se puede lanzar (texto, región y fuentes). */
+  ready: boolean;
+  /** Si la barra está vacía. */
+  empty: boolean;
+}
+
 /** Lo que costaría la consulta, con cifras que corren al cambiar. */
-function CostReadout({ launcher }: { launcher: Launcher }) {
+function CostReadout({ launcher, general }: { launcher: Launcher; general: GeneralMode | null }) {
   const { input, estimate, noSources } = launcher;
   const data = input ? estimate.data : undefined;
   let note: { text: string; alarm: boolean } | null = null;
-  if (!input) {
+  if (general) {
+    // La búsqueda rápida no se estima antes: la IA arma las frases al lanzarla.
+    note = {
+      text: noSources
+        ? 'Enciende al menos una fuente.'
+        : general.empty
+          ? 'Escribe arriba lo que buscas.'
+          : general.ready
+            ? 'La IA arma las búsquedas con lo que escribiste.'
+            : // Con texto y fuentes, lo único que falta es completar las fechas.
+              'Elige las dos fechas de «Cuándo».',
+      alarm: false,
+    };
+  } else if (!input) {
     note = {
       text: noSources ? 'Enciende al menos una fuente.' : 'Falta elegir qué y dónde.',
       alarm: false,
@@ -351,19 +384,28 @@ function CostReadout({ launcher }: { launcher: Launcher }) {
   );
 }
 
-function LaunchButton({ launcher }: { launcher: Launcher }) {
+/**
+ * «Iniciar barrido». En la búsqueda general envía la barra de arriba (el mismo
+ * «Buscar»); con concepto lanza la consulta. En los dos casos la consola pasa
+ * al barrido en el mismo clic (`startLaunch`).
+ */
+function LaunchButton({ launcher, general }: { launcher: Launcher; general: GeneralMode | null }) {
   const [shocks, setShocks] = useState<number[]>([]);
   const { input, start, busy, blocked } = launcher;
+  const ready = general ? general.ready : Boolean(input) && !blocked;
   return (
-    <div className="mando-launch-wrap" data-ready={input && !blocked ? '' : undefined}>
+    <div className="mando-launch-wrap" data-ready={ready && !busy ? '' : undefined}>
       <span aria-hidden="true" className="mando-launch-ring" />
       <button
-        type="button"
-        disabled={blocked || busy}
+        // En la búsqueda general lo lanza el formulario de la barra (onLaunch).
+        type={general ? 'submit' : 'button'}
+        form={general ? QUICK_FORM_ID : undefined}
+        disabled={!ready || busy}
         onClick={() => {
-          if (!input) return;
           setShocks((current) => [...current.slice(1 - MAX_SHOCKS), Date.now()]);
-          useMandoStore.getState().setEditing(false);
+          if (general || !input) return;
+          const store = useMandoStore.getState();
+          store.startLaunch(useExplorerStore.getState().searchId);
           start.mutate(input);
         }}
         className="hud-btn hud-btn--solid w-full px-5 py-2 text-[11px]"
@@ -478,6 +520,41 @@ function MissionScope({ ready }: { ready: boolean }) {
   );
 }
 
+/**
+ * El barrido mientras el servidor confirma el lanzamiento (la IA de la
+ * búsqueda rápida tarda unos segundos). Antes la consola no cambiaba y parecía
+ * que el clic no había agarrado (Benji, 11/12/2026: «el cliente no puede estar
+ * adivinando si su búsqueda ya está en proceso»).
+ */
+function LaunchingPanel({ general }: { general: boolean }) {
+  return (
+    <section
+      aria-label="Centro de mando"
+      aria-busy="true"
+      className={`${MANDO_GLASS} mando-dock mando-sweeping px-4 pb-3 pt-3`}
+    >
+      <span aria-hidden="true" className="mando-beam" />
+      <span aria-hidden="true" className="mando-scanline" />
+      <header className="mb-3 flex items-center gap-3">
+        <span aria-hidden="true" className="hud-dot hud-dot--live" />
+        <span className="mando-kicker">Barrido en curso · Preparando</span>
+        <span className="ml-auto">
+          <MissionClock />
+        </span>
+      </header>
+      <div className="space-y-4">
+        <p role="status" className="quick-pending text-[13.5px] font-semibold text-slate-50">
+          <span aria-hidden="true" className="quick-pending__dot" />
+          {general
+            ? 'La IA está armando la búsqueda con lo que escribiste…'
+            : 'Lanzando la consulta…'}
+        </p>
+        <StageRail current={0} failed={false} />
+      </div>
+    </section>
+  );
+}
+
 function MinimizeButton() {
   return (
     <button
@@ -506,10 +583,28 @@ export function MissionDock({ active }: MissionDockProps) {
   const editing = useMandoStore((s) => s.editing);
   const minimized = useMandoStore((s) => s.dockMinimized);
   const composing = !search || (finished && editing);
+  const launching = useMandoStore((s) => s.launch !== null);
+  const launchFrom = useMandoStore((s) => s.launch?.fromId);
+  const endLaunch = useMandoStore((s) => s.endLaunch);
   const lastQuick = useQuickSearchStore((s) => s.last);
+  const draft = useQuickSearchStore((s) => s.draft);
+  const quickInput = useQuickInput(draft, launcher.quickProviders);
+  const general: GeneralMode | null =
+    useExplorerStore((s) => s.conceptIds.length) === 0
+      ? { ready: quickInput !== null, empty: draft.trim() === '' }
+      : null;
   // Al ajustar una búsqueda rápida, su texto vuelve a la barra para corregirlo.
   const quickText =
     editing && lastQuick && lastQuick.searchId === search?.search_id ? lastQuick.text : '';
+
+  // El lanzamiento acaba cuando llega la búsqueda nueva: desde ahí manda su avance.
+  useEffect(() => {
+    if (launching && search && search.search_id !== launchFrom) endLaunch();
+  }, [launching, launchFrom, search, endLaunch]);
+  // Si el servidor rechaza la consulta, vuelve la consola con el error a la vista.
+  useEffect(() => {
+    if (launcher.start.isError) endLaunch();
+  }, [launcher.start.isError, endLaunch]);
 
   // Atajos de la consola.
   useEffect(() => {
@@ -554,7 +649,7 @@ export function MissionDock({ active }: MissionDockProps) {
     );
   }
 
-  if (search && !finished) {
+  if (!launching && search && !finished) {
     return (
       <section
         aria-label="Centro de mando"
@@ -577,7 +672,7 @@ export function MissionDock({ active }: MissionDockProps) {
     );
   }
 
-  if (search && !composing) {
+  if (!launching && search && !composing) {
     return (
       <section
         aria-label="Centro de mando"
@@ -619,15 +714,20 @@ export function MissionDock({ active }: MissionDockProps) {
     );
   }
 
+  const ready = general ? general.ready : Boolean(launcher.input) && !launcher.blocked;
   return (
     <>
-      <SlotEditor launcher={launcher} />
+      {launching && <LaunchingPanel general={general !== null} />}
+      {!launching && <SlotEditor launcher={launcher} />}
       {/* Tres zonas que no se pisan: radar, la consulta y el lanzamiento. En
-          una consola angosta el radar se oculta y el lanzamiento baja. */}
+          una consola angosta el radar se oculta y el lanzamiento baja.
+          Mientras se lanza queda montada pero oculta: la barra rápida tiene
+          la petición en curso y su error, si lo hay. */}
       <section
         aria-label="Centro de mando"
         className={`${MANDO_GLASS} mando-dock mando-console`}
-        data-ready={launcher.input ? '' : undefined}
+        data-ready={ready ? '' : undefined}
+        style={launching ? { display: 'none' } : undefined}
       >
         <span aria-hidden="true" className="mando-beam" />
         <span aria-hidden="true" className="mando-console-grid-bg" />
@@ -659,13 +759,20 @@ export function MissionDock({ active }: MissionDockProps) {
           <QuickSearchBar
             // Otra búsqueda rápida que ajustar: la barra arranca con su texto.
             key={quickText}
+            formId={QUICK_FORM_ID}
             providers={launcher.quickProviders}
             busy={launcher.busy}
             initialText={quickText}
+            onLaunch={() => {
+              useMandoStore.getState().startLaunch(useExplorerStore.getState().searchId);
+            }}
+            // Estable (del store): una función nueva en cada dibujo volvería a
+            // cerrar el lanzamiento siguiente mientras quede el error anterior.
+            onLaunchFailed={endLaunch}
           />
         </div>
         <div className="mando-console-grid">
-          <MissionScope ready={Boolean(launcher.input) && !launcher.blocked} />
+          <MissionScope ready={ready && !launcher.busy} />
           <div className="min-w-0 self-center">
             {/* La frase se lee de un jalón, como una orden. */}
             <MissionSentence launcher={launcher} />
@@ -674,8 +781,8 @@ export function MissionDock({ active }: MissionDockProps) {
             )}
           </div>
           <div className="mando-console-launch">
-            <CostReadout launcher={launcher} />
-            <LaunchButton launcher={launcher} />
+            <CostReadout launcher={launcher} general={general} />
+            <LaunchButton launcher={launcher} general={general} />
           </div>
         </div>
         {/* En celular las consultas anteriores van en una tira deslizable

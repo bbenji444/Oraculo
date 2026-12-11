@@ -12,7 +12,7 @@
  * relevantes.
  */
 import { useExplorerStore } from '../../store/explorer';
-import { discardedToggleLabel, type StandingNote } from './relevance';
+import { discardedToggleLabel, hiddenAllMessage, type StandingNote } from './relevance';
 
 // Ayuda del botón: por qué existen y por qué conviene revisarlas.
 const DISCARDED_HINT =
@@ -89,5 +89,46 @@ export function StandingReason({ note, truncate = false, className = '' }: Stand
     >
       {note.reason}
     </span>
+  );
+}
+
+interface HiddenAllNoticeProps {
+  /** Todas las notas de la búsqueda. */
+  articles: Parameters<typeof hiddenAllMessage>[0];
+}
+
+/**
+ * Aviso grande cuando la búsqueda trajo notas pero la IA no dejó ninguna a la
+ * vista, con un botón para verlas todas (cercanas y descartadas, cada una con
+ * su marca y la razón de la IA). Sin él, el expediente se veía vacío y
+ * parecía que la búsqueda no funcionó (Benji, 10/12/2026).
+ *
+ * @param props Las notas de la búsqueda.
+ * @returns El aviso, o nada si alguna nota se ve.
+ */
+export function HiddenAllNotice({ articles }: HiddenAllNoticeProps) {
+  const showIrrelevant = useExplorerStore((s) => s.showIrrelevant);
+  const showDiscarded = useExplorerStore((s) => s.showDiscarded);
+  const message = hiddenAllMessage(articles, showIrrelevant, showDiscarded);
+  if (message === null) return null;
+  return (
+    <div role="status" className="hidden-all-notice">
+      <p>{message}</p>
+      <p className="hidden-all-notice__hint">
+        Muchas veces la IA solo leyó el título y se equivoca. Revísalas: cada una dice por qué quedó
+        fuera.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          const store = useExplorerStore.getState();
+          store.setShowIrrelevant(true);
+          store.setShowDiscarded(true);
+        }}
+        className="hud-btn hud-btn--sm"
+      >
+        Ver todas las notas
+      </button>
+    </div>
   );
 }

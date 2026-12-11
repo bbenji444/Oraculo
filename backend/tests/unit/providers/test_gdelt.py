@@ -7,6 +7,7 @@ respuesta real que traiga notas.
 """
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -28,7 +29,8 @@ from app.domain.errors import (
 from app.domain.queries import CountryFilter, DateWindow, PlannedQuery, Provider
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "providers"
-WEEK = DateWindow.last_days(7, date(2026, 10, 16))
+TODAY = date(2026, 10, 16)
+WEEK = DateWindow.last_days(7, TODAY)
 # VERIFICAR: ejemplo con los campos de ArtList (url, title, seendate, domain,
 # language, sourcecountry); no viene de una respuesta real.
 DOCUMENTED_ITEM = {
@@ -78,9 +80,9 @@ def test_json_sin_articulos_es_error() -> None:
 
 
 def test_parametros_de_tiempo_relativos_y_fijos_en_utc() -> None:
-    assert time_params(WEEK) == {"timespan": "7d"}
+    assert time_params(WEEK, TODAY) == {"timespan": "7d"}
     # 8 de octubre 00:00 en CDMX = 06:00 UTC; 14 de octubre 23:59:59 = 15 a las 05:59:59 UTC.
-    assert time_params(DateWindow.between(date(2026, 10, 8), date(2026, 10, 14))) == {
+    assert time_params(DateWindow.between(date(2026, 10, 8), date(2026, 10, 14)), TODAY) == {
         "startdatetime": "20261008060000",
         "enddatetime": "20261015055959",
     }
@@ -110,7 +112,7 @@ async def test_search_envia_los_parametros_documentados() -> None:
         window=WEEK,
         estimated_credits=0,
     )
-    provider = GdeltProvider(http, enabled=True)
+    provider = GdeltProvider(http, enabled=True, today=lambda: TODAY)
 
     response = await provider.search(query)
 
@@ -145,7 +147,7 @@ def gdelt_with(
         transport=httpx2.MockTransport(handler),
         sleep=no_wait,
     )
-    return GdeltProvider(http, enabled=enabled), sent
+    return GdeltProvider(http, enabled=enabled, today=lambda: TODAY), sent
 
 
 def d1() -> PlannedQuery:
@@ -216,3 +218,22 @@ def test_respuesta_real_de_gdelt_con_notas() -> None:
     # "seendate" llega como 20261016T021500Z: UTC con T y Z.
     assert first.published_at == datetime(2026, 10, 16, 2, 15, tzinfo=UTC)
     assert all(a.published_at is not None for a in articles)
+
+
+def test_a_gdelt_solo_se_le_piden_sus_ultimos_3_meses() -> None:
+    # Desde el 11/12/2026 se busca hasta 5 años atrás; GDELT solo cubre 90 días.
+    assert time_params(DateWindow.last_days(365, TODAY), TODAY) == {"timespan": "90d"}
+    years = DateWindow.between(date(2022, 1, 1), date(2026, 10, 14))
+    # 19 de julio (90 días contando el 16 de octubre) 00:00 en CDMX = 06:00 UTC.
+    assert time_params(years, TODAY)["startdatetime"] == "20260719060000"
+
+
+@pytest.mark.anyio
+async def test_un_rango_anterior_a_lo_que_cubre_gdelt_no_se_le_pide() -> None:
+    provider, sent = gdelt_with(httpx2.Response(200, text="{}"))
+    old = replace(d1(), window=DateWindow.between(date(2023, 1, 1), date(2023, 2, 1)))
+
+    response = await provider.search(old)
+
+    assert response.articles == ()
+    assert sent == []

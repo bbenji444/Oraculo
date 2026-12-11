@@ -299,8 +299,8 @@ async def test_probar_concepto_inexistente(repo: FakeConceptRepository) -> None:
 
 @pytest.mark.anyio
 async def test_probar_con_rango_invalido(repo: FakeConceptRepository) -> None:
-    with pytest.raises(InvalidRequestError, match="1 a 90"):
-        await preview_use_case(repo).for_draft(concept_input(), IZTAPALAPA.id, 120)
+    with pytest.raises(InvalidRequestError, match="1 a 1827"):
+        await preview_use_case(repo).for_draft(concept_input(), IZTAPALAPA.id, 1828)
 
 
 @pytest.mark.anyio
