@@ -8,19 +8,11 @@ import {
   mergeAction,
   RELATIONSHIP_TYPE_OPTIONS,
   relationshipPhrase,
-  SENSITIVITY_OPTIONS,
-  SENSITIVITY_TONE,
   STATUS_TONE,
 } from './labels';
 
 describe('etiquetas de casos', () => {
-  it('ofrece las tres sensibilidades en español, de menor a mayor reserva', () => {
-    expect(SENSITIVITY_OPTIONS).toEqual([
-      { value: 'normal', label: 'Normal' },
-      { value: 'restricted', label: 'Reservado' },
-      { value: 'confidential', label: 'Confidencial' },
-    ]);
-    expect(Object.keys(SENSITIVITY_TONE)).toEqual(['normal', 'restricted', 'confidential']);
+  it('tiene un color por estado; la sensibilidad ya no se muestra (Benji, 11/12/2026)', () => {
     expect(Object.keys(STATUS_TONE)).toEqual(['open', 'closed', 'archived']);
   });
 
