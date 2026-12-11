@@ -568,6 +568,9 @@
 }
 .hud-subtab[aria-selected='true'] {
   color: var(--hud-cyan);
+  text-shadow: 0 0 5px rgb(0 210 255 / 0.6);
+  /* Al elegirla, la letra destella un instante (11/12/2026). */
+  animation: hud-tab-pick 0.6s var(--hud-ease);
 }
 .hud-subtab[aria-selected='true']::after {
   transform: scaleX(1);
@@ -1244,6 +1247,7 @@
 .hud-tab[aria-current='page'] {
   color: var(--hud-cyan);
   text-shadow: 0 0 5px rgb(0 210 255 / 0.7);
+  animation: hud-tab-pick 0.6s var(--hud-ease);
 }
 
 /* --- Menú de secciones (dock de Oráculo) ----------------------------------------- */
@@ -1361,6 +1365,43 @@
 .hud-reveal {
   animation: hud-rise 0.6s var(--hud-ease) both;
   animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* Entrada de cada sección (Casos, Conceptos, Historial…): la pantalla sube y
+   aparece, una línea de luz se tiende arriba y sus paneles entran uno tras
+   otro (Benji, 11/12/2026: «un poquito más de dinamismo»). Solo opacidad y
+   movimiento, como pide la regla de arriba. Con `backwards` y no `both`: al
+   terminar no queda un `translate` puesto, que volvería a la pantalla el
+   marco de las ventanas `position: fixed` de adentro. */
+.hud-screen {
+  position: relative;
+  animation: hud-screen-in 0.45s var(--hud-ease) backwards;
+}
+.hud-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--hud-cyan), transparent);
+  box-shadow: 0 0 14px var(--hud-cyan);
+  opacity: 0;
+  transform-origin: left;
+  pointer-events: none;
+  animation: hud-screen-line 0.9s var(--hud-ease) 0.05s;
+}
+/* Sin especificidad (:where): un panel con su propia entrada la conserva. */
+:where(.hud-screen) :where(.hud-panel) {
+  animation: hud-rise 0.5s var(--hud-ease) 0.08s backwards;
+}
+:where(.hud-screen) :where(.hud-panel:nth-child(2)) {
+  animation-delay: 0.14s;
+}
+:where(.hud-screen) :where(.hud-panel:nth-child(3)) {
+  animation-delay: 0.2s;
+}
+:where(.hud-screen) :where(.hud-panel:nth-child(n + 4)) {
+  animation-delay: 0.26s;
 }
 
 /* Línea de barrido que cruza un panel de arriba abajo una vez al entrar. */
@@ -1511,6 +1552,37 @@
   to {
     opacity: 1;
     translate: 0 0;
+  }
+}
+
+@keyframes hud-screen-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.985;
+  }
+}
+
+@keyframes hud-screen-line {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  70% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hud-tab-pick {
+  40% {
+    text-shadow:
+      0 0 2px #fff,
+      0 0 14px rgb(0 210 255 / 0.95);
   }
 }
 
@@ -1678,6 +1750,11 @@
     transition: none;
   }
   .hud-reveal,
+  .hud-screen,
+  .hud-screen::before,
+  .hud-screen .hud-panel,
+  .hud-tab[aria-current='page'],
+  .hud-subtab[aria-selected='true'],
   .float-glass,
   .hud-meter > span,
   .hud-scan::before,

@@ -272,7 +272,13 @@ function Monitor({ me }: { me: Me }) {
             <ExplorePage active={tab === 'explorar'} />
           </div>
         )}
-        <Screen tab={tab} />
+        {/* La llave remonta la envoltura al cambiar de sección: así su entrada
+            (.hud-screen, hud.css) se ve cada vez. */}
+        {outsideExplore && (
+          <div key={tab} className="hud-screen h-full">
+            <Screen tab={tab} />
+          </div>
+        )}
       </main>
       {/* El pie de Oráculo; en Explorar esa franja es de «Consulta activa». */}
       {outsideExplore && <StatusChip linkToStatus={allowed.includes('estado')} />}
