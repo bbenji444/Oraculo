@@ -34,6 +34,13 @@ export interface MandoState {
    * la lista de noticias tiene casi todo el alto (Benji, 27/10/2026).
    */
   summaryOpen: boolean;
+  /**
+   * Búsqueda lanzada que el servidor todavía no confirma. Mientras tanto la
+   * consola ya muestra el barrido, para no dejar a nadie adivinando si el clic
+   * agarró (Benji, 11/12/2026). `fromId` es la búsqueda que se veía al lanzar:
+   * el lanzamiento acaba cuando llega otra.
+   */
+  launch: { fromId: string | null } | null;
   setSlot: (slot: MissionSlot | null) => void;
   toggleSlot: (slot: MissionSlot) => void;
   setDossierOpen: (open: boolean) => void;
@@ -41,6 +48,10 @@ export interface MandoState {
   setEditing: (editing: boolean) => void;
   setDockHeight: (height: number) => void;
   setSummaryOpen: (open: boolean) => void;
+  /** Se presionó «Buscar» o «Iniciar barrido»: sale de la edición. */
+  startLaunch: (fromId: string | null) => void;
+  /** Llegó la búsqueda nueva o el servidor la rechazó. */
+  endLaunch: () => void;
 }
 
 export const useMandoStore = create<MandoState>()(
@@ -52,6 +63,7 @@ export const useMandoStore = create<MandoState>()(
       editing: false,
       dockHeight: 0,
       summaryOpen: true,
+      launch: null,
       setSlot: (slot) => {
         set({ slot });
       },
@@ -72,6 +84,12 @@ export const useMandoStore = create<MandoState>()(
       },
       setSummaryOpen: (summaryOpen) => {
         set({ summaryOpen });
+      },
+      startLaunch: (fromId) => {
+        set({ launch: { fromId }, editing: false, slot: null });
+      },
+      endLaunch: () => {
+        set({ launch: null });
       },
     }),
     {

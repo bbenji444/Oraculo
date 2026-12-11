@@ -15,17 +15,15 @@
  * No hace: no estima el costo antes (la IA de las frases cuesta ~0.0001 USD y
  * la búsqueda usa los mismos topes que una normal).
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { useKeepConcept } from '../../hooks/useConcepts';
-import { useRegionsByLevel } from '../../hooks/useRegions';
 import { useStartQuickSearch } from '../../hooks/useSearches';
-import { quickSearchInput, useExplorerStore } from '../../store/explorer';
+import { useExplorerStore } from '../../store/explorer';
 import { useQuickSearchStore } from '../../store/quickSearch';
 import { Icon } from '../ui/Icon';
+import { useQuickInput } from './useQuickInput';
 
-// El país del catálogo (INEGI + Natural Earth): región por defecto.
-const MEXICO_CODE = 'MEX';
 // `id` de Google web en /sources (ADR-0115).
 const WEB_SOURCE = 'searchapi_web';
 
@@ -36,16 +34,31 @@ interface QuickSearchBarProps {
   busy: boolean;
   /** Texto con que arranca: el de la búsqueda que se ajusta (cancelada o no). */
   initialText?: string;
+  /**
+   * `id` del formulario: el «Iniciar barrido» del Centro de mando lo envía
+   * con `form=` en la búsqueda general (un solo botón manda, 11/12/2026).
+   */
+  formId?: string;
+  /** Se lanzó: la consola pasa al barrido sin esperar al servidor. */
+  onLaunch?: () => void;
+  /** El servidor la rechazó: la consola vuelve a mostrar la barra con el error. */
+  onLaunchFailed?: () => void;
 }
 
-export function QuickSearchBar({ providers, busy, initialText = '' }: QuickSearchBarProps) {
+export function QuickSearchBar({
+  providers,
+  busy,
+  initialText = '',
+  formId,
+  onLaunch,
+  onLaunchFailed,
+}: QuickSearchBarProps) {
   const [text, setText] = useState(initialText);
   const regionId = useExplorerStore((s) => s.regionId);
-  const range = useExplorerStore((s) => s.range);
   const openSearch = useExplorerStore((s) => s.openSearch);
   const selectRegion = useExplorerStore((s) => s.selectRegion);
   const remember = useQuickSearchStore((s) => s.remember);
-  const mexico = useRegionsByLevel('country').data?.find((r) => r.code === MEXICO_CODE);
+  const setDraft = useQuickSearchStore((s) => s.setDraft);
   const start = useStartQuickSearch(({ placeRegionId, ...started }) => {
     remember({ ...started, text: text.trim() });
     // Se buscó en el lugar que nombró el texto: el mapa y «Dónde» lo muestran.
@@ -53,18 +66,30 @@ export function QuickSearchBar({ providers, busy, initialText = '' }: QuickSearc
     openSearch(started.searchId);
   });
   const id = useId();
-  const input = quickSearchInput(text, { regionId, range }, mexico?.id ?? null, providers);
+  const input = useQuickInput(text, providers);
   const disabled = busy || start.isPending || input === null;
   const withWeb = providers?.includes(WEB_SOURCE) ?? false;
 
+  // El texto con que arranca también cuenta para «Iniciar barrido».
+  useEffect(() => {
+    setDraft(initialText);
+  }, [initialText, setDraft]);
+  // Si el servidor la rechaza, la consola vuelve a la barra, donde sale el error.
+  useEffect(() => {
+    if (start.isError) onLaunchFailed?.();
+  }, [start.isError, onLaunchFailed]);
+
   return (
     <form
+      id={formId}
       role="search"
       aria-label="Búsqueda rápida"
       className="quick-search"
       onSubmit={(event) => {
         event.preventDefault();
-        if (input && !disabled) start.mutate(input);
+        if (!input || disabled) return;
+        onLaunch?.();
+        start.mutate(input);
       }}
     >
       <label htmlFor={`${id}-q`} className="sr-only">
@@ -81,6 +106,7 @@ export function QuickSearchBar({ providers, busy, initialText = '' }: QuickSearc
           placeholder="Busca noticias como en Google: robo de autos con violencia en Jalisco"
           onChange={(event) => {
             setText(event.target.value);
+            setDraft(event.target.value);
           }}
           className="hud-input min-w-0 flex-1"
         />

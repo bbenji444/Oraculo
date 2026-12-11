@@ -7,7 +7,9 @@
  * abajo, y Benji no entendía la diferencia):
  *
  * 1. **¿Relacionados con quién?** La FGR, la Policía de investigación (los
- *    conceptos que no son tema de un delito) o «Con nadie en particular».
+ *    conceptos que no son tema de un delito) o la «Búsqueda general» (antes
+ *    «Con nadie en particular»), elegida de entrada (Benji, 11/12/2026): sin
+ *    delitos busca lo que se escriba arriba, como en Google.
  * 2. **¿Qué delitos?** «Todos» o los que se elijan.
  *
  * Lo que se guarda no cambia (el servidor es el mismo):
@@ -30,7 +32,7 @@
  * No hace: no busca ni decide reglas; escribe en `useExplorerStore` y el
  * servidor valida (una subdivisión sola, sin nadie, no se manda).
  */
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useCategories } from '../../hooks/useCategories';
@@ -135,9 +137,9 @@ export function TrackPicker({ onClose }: TrackPickerProps) {
   const chosenBases = conceptIds.filter((id) => baseIds.has(id));
   const chosenTopicIds = conceptIds.filter((id) => !baseIds.has(id));
   const anchored = chosenBases.length > 0;
-  // «Con nadie en particular» se recuerda aunque todavía no haya delito elegido.
-  const [noAnchor, setNoAnchor] = useState(!anchored && chosenTopicIds.length > 0);
-  const independent = !anchored && (noAnchor || chosenTopicIds.length > 0);
+  // Sin nadie elegido es la búsqueda general, y viene elegida de entrada
+  // (Benji, 11/12/2026; antes «Con nadie en particular» había que tocarlo).
+  const independent = !anchored;
 
   const conceptOfCrime = new Map(topics.map((t) => [t.category_id, t.id]));
   const crimeOfConcept = new Map(topics.map((t) => [t.id, t.category_id]));
@@ -155,7 +157,6 @@ export function TrackPicker({ onClose }: TrackPickerProps) {
     });
 
   const toggleBase = (concept: Concept) => {
-    setNoAnchor(false);
     if (chosenBases.includes(concept.id)) {
       const rest = chosenBases.filter((id) => id !== concept.id);
       setConcepts(rest);
@@ -172,24 +173,17 @@ export function TrackPicker({ onClose }: TrackPickerProps) {
     setConcepts([...chosenBases, concept.id]);
   };
   const chooseNoAnchor = () => {
-    setNoAnchor(true);
     // Los delitos elegidos siguen, ahora cada uno por su cuenta.
     setConcepts(topicsFor(chosenCrimes));
     setSubdivisions([]);
   };
   const toggleCrime = (crimeId: number) => {
+    // En la búsqueda general cada delito se busca por su cuenta (su tema).
     if (independent) {
       const next = chosenCrimes.includes(crimeId)
         ? chosenCrimes.filter((id) => id !== crimeId)
         : [...chosenCrimes, crimeId];
       setConcepts(topicsFor(next));
-      return;
-    }
-    const first = bases[0];
-    if (!anchored) {
-      // Un delito sin nadie elegido se busca con el primero (la FGR).
-      if (first) setConcepts([first.id]);
-      setSubdivisions([crimeId]);
       return;
     }
     // Una búsqueda reabierta podía traer temas sueltos junto a la FGR: se quitan.
@@ -199,7 +193,7 @@ export function TrackPicker({ onClose }: TrackPickerProps) {
 
   const anchorNames = bases.filter((c) => chosenBases.includes(c.id)).map((c) => c.name);
   const crimeNames = topics.filter((t) => chosenCrimes.includes(t.category_id)).map((t) => t.name);
-  const summary = trackSummary(anchorNames, crimeNames, independent);
+  const summary = trackSummary(anchorNames, crimeNames);
 
   return createPortal(
     // El fondo oscuro cierra la ventana; la ventana va al centro.
@@ -260,7 +254,7 @@ export function TrackPicker({ onClose }: TrackPickerProps) {
                 style={{ '--cat': hexToRgb('#94A3B8') } as CSSProperties}
               >
                 <span aria-hidden="true" className="mando-cat-dot" />
-                Con nadie en particular
+                Búsqueda general
               </button>
             </div>
           </section>
@@ -281,14 +275,10 @@ export function TrackPicker({ onClose }: TrackPickerProps) {
                 disabled={independent}
                 title={
                   independent
-                    ? 'Con nadie en particular, elige uno o varios delitos'
+                    ? 'En la búsqueda general, elige uno o varios delitos o escribe arriba lo que buscas'
                     : 'Todo lo de quien elegiste, de cualquier delito'
                 }
                 onClick={() => {
-                  if (!anchored) {
-                    const first = bases[0];
-                    if (first) setConcepts([first.id]);
-                  }
                   setSubdivisions([]);
                 }}
               />

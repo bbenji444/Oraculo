@@ -43,13 +43,62 @@ function nodeState(i: number, current: number, failed: boolean): string {
   return 'todo';
 }
 
+/**
+ * El riel con las ocho etapas del barrido. También lo usa la consola mientras
+ * el servidor confirma el lanzamiento, con la primera etapa encendida.
+ *
+ * @param current Índice de la etapa en curso (0 = la primera).
+ * @param failed Si la búsqueda falló: la etapa en curso se pinta de rojo.
+ */
+export function StageRail({ current, failed }: { current: number; failed: boolean }) {
+  const last = STAGES.length - 1;
+  // El riel se llena hasta el nodo de la etapa en curso.
+  const fill = Math.min(1, current / last);
+  return (
+    <div className="relative" style={{ '--rail-n': STAGES.length } as CSSProperties}>
+      <span aria-hidden="true" className="mando-rail-track">
+        <span className="mando-rail-fill" style={{ '--rail-progress': fill } as CSSProperties} />
+        {/* La ráfaga solo corre por lo recorrido (ancho del tramo hecho). */}
+        <span className="mando-rail-flow" style={{ width: `${String(fill * 100)}%` }}>
+          <span className="mando-rail-comet" />
+        </span>
+      </span>
+      <ol className="mando-rail" aria-label="Etapas del barrido">
+        {STAGES.map((stage, i) => (
+          <li
+            key={stage}
+            className="mando-node"
+            data-state={nodeState(i, current, failed)}
+            aria-current={i === current ? 'step' : undefined}
+            style={{ '--i': i - current } as CSSProperties}
+          >
+            {/* key: al cambiar de estado, el nodo vuelve a entrar con su efecto. */}
+            <span key={nodeState(i, current, failed)} aria-hidden="true" className="mando-node-dot">
+              {i < current && (
+                <svg viewBox="0 0 16 16" className="mando-node-check">
+                  <path
+                    d="m4 8.5 2.6 2.6L12 5.6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+            </span>
+            {STAGE_SHORT[stage] ?? stage}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function MissionProgress({ search }: { search: Search }) {
   const current = stageIndex(search);
   const { label, percent } = stageProgress(search.progress, search.status);
   const failed = search.status === 'failed';
-  const last = STAGES.length - 1;
-  // El riel se llena hasta el nodo de la etapa en curso.
-  const fill = Math.min(1, current / last);
   const log = missionLog(search).slice(-LOG_LINES);
 
   return (
@@ -91,47 +140,7 @@ export function MissionProgress({ search }: { search: Search }) {
         </div>
       </div>
 
-      <div className="relative" style={{ '--rail-n': STAGES.length } as CSSProperties}>
-        <span aria-hidden="true" className="mando-rail-track">
-          <span className="mando-rail-fill" style={{ '--rail-progress': fill } as CSSProperties} />
-          {/* La ráfaga solo corre por lo recorrido (ancho del tramo hecho). */}
-          <span className="mando-rail-flow" style={{ width: `${String(fill * 100)}%` }}>
-            <span className="mando-rail-comet" />
-          </span>
-        </span>
-        <ol className="mando-rail" aria-label="Etapas del barrido">
-          {STAGES.map((stage, i) => (
-            <li
-              key={stage}
-              className="mando-node"
-              data-state={nodeState(i, current, failed)}
-              aria-current={i === current ? 'step' : undefined}
-              style={{ '--i': i - current } as CSSProperties}
-            >
-              {/* key: al cambiar de estado, el nodo vuelve a entrar con su efecto. */}
-              <span
-                key={nodeState(i, current, failed)}
-                aria-hidden="true"
-                className="mando-node-dot"
-              >
-                {i < current && (
-                  <svg viewBox="0 0 16 16" className="mando-node-check">
-                    <path
-                      d="m4 8.5 2.6 2.6L12 5.6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </span>
-              {STAGE_SHORT[stage] ?? stage}
-            </li>
-          ))}
-        </ol>
-      </div>
+      <StageRail current={current} failed={failed} />
 
       <ul
         aria-label="Bitácora del barrido"

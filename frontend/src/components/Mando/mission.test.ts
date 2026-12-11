@@ -83,7 +83,7 @@ describe('frase de la consulta', () => {
   });
 
   it('junta los conceptos como se dicen', () => {
-    expect(conceptsLabel([])).toBe('elige un concepto');
+    expect(conceptsLabel([])).toBe('búsqueda general');
     expect(conceptsLabel(['Extorsión'])).toBe('Extorsión');
     expect(conceptsLabel(['Extorsión', 'Robo'])).toBe('Extorsión y Robo');
     expect(conceptsLabel(['Extorsión', 'Robo', 'Fraude'])).toBe('Extorsión y 2 más');
