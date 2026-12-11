@@ -39,10 +39,10 @@
     return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   }
 
-  // Texto del título sin el número de pregunta ni la insignia de IA.
+  // Texto del título sin el número de pregunta ni el botón del pliegue.
   function headingText(head) {
     var copy = head.cloneNode(true);
-    copy.querySelectorAll(".q-num, .badge-ai, .web-fold").forEach(function (n) {
+    copy.querySelectorAll(".q-num, .web-fold").forEach(function (n) {
       n.remove();
     });
     return copy.textContent.replace(/\s+/g, " ").trim();

@@ -22,6 +22,9 @@ nada de internet, aunque una nota traiga links.
 
 No hace: no decide qué va en el reporte (eso es ``BuildReport``) y nunca
 muestra el texto completo de una nota (§8): solo título, resumen y link.
+Tampoco muestra costos, créditos, proveedores, el modelo de IA ni cómo se
+hizo el reporte (Benji, 11/12/2026: «solamente déjame el reporte»); solo la
+cita de GDELT que piden sus términos.
 """
 
 import base64
@@ -37,11 +40,9 @@ from weasyprint.urls import URLFetcher
 from app.adapters.reports.exports import to_csv, to_geojson
 from app.adapters.reports.labels import (
     PRECISION_LABEL,
-    PROVIDER_LABEL,
     mexico_date,
     mexico_datetime,
     mexico_time,
-    provider_name,
 )
 from app.adapters.reports.oraculo import clean
 from app.adapters.reports.view import build_view
@@ -106,7 +107,6 @@ class ReportRenderer:
         self._env.filters["mx_datetime"] = mexico_datetime
         self._env.filters["mx_date"] = mexico_date
         self._env.filters["mx_time"] = mexico_time
-        self._env.filters["provider_name"] = provider_name
         self._env.filters["paragraphs"] = paragraphs
         # Sin emojis: la fuente del PDF no los tiene y salían como cuadros (F12.10).
         self._env.filters["clean"] = clean
@@ -180,5 +180,4 @@ class ReportRenderer:
             # Red de la portada: SVG armado aquí solo con números (oraculo.network_svg).
             network_svg=Markup(view.oraculo.network),  # noqa: S704 — sin texto externo
             precision_label=PRECISION_LABEL,
-            provider_label=PROVIDER_LABEL,
         )

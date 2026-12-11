@@ -14,7 +14,6 @@ from app.adapters.reports.oraculo import (
     build_oraculo,
     category_cards,
     clean,
-    confidence,
     expediente,
     network_svg,
     new_facts_only,
@@ -137,18 +136,16 @@ def test_el_mismo_hecho_en_varios_medios_es_una_sola_ficha() -> None:
     assert (groups[0].count, groups[0].facts, groups[0].percent) == (3, 2, 100)
 
 
-def test_insignias_de_confianza() -> None:
+def test_insignias_sin_confianza_de_la_ia() -> None:
+    # Benji, 11/12/2026: el reporte no habla de cómo se hizo; la insignia
+    # «CONFIANZA ALTA/MEDIA/BAJA» era la seguridad de la IA y se quitó.
     sure = replace(NOTES[0], judgements=(JudgementView(1, "FGR", True, 0.95, "Actúa la FGR."),))
     doubtful = replace(NOTES[1], judgements=(JudgementView(1, "FGR", True, 0.35, None),))
 
-    assert [b.text for b in badges(sure)] == [
-        "ARMAS Y EXPLOSIVOS",
-        "FGR FEDERAL",
-        "CONFIANZA ALTA",
-    ]
-    assert confidence(doubtful) == "BAJA"
+    assert [b.text for b in badges(sure)] == ["ARMAS Y EXPLOSIVOS", "FGR FEDERAL"]
     # Sin saber quién actúa, esa insignia no aparece.
-    assert [b.kind for b in badges(doubtful)] == ["category", "confidence"]
+    assert [b.kind for b in badges(doubtful)] == ["category"]
+    assert not any("CONFIANZA" in b.text for b in badges(sure) + badges(doubtful))
 
 
 def test_la_red_de_la_portada_es_la_misma_para_el_mismo_expediente() -> None:

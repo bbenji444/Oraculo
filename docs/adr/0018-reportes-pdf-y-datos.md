@@ -16,6 +16,8 @@ La historia H5 pide que, con los resultados de una búsqueda en pantalla, se pre
 - lista de noticias;
 - pie con proveedores y créditos.
 
+> Desde el 11/12/2026 el reporte ya no lleva ese pie ni ninguna mención de costos o de cómo se hizo; solo la cita de GDELT cuando se usaron sus datos (ADR-0033, «Ajuste: solo el reporte», y ADR-0127).
+
 La especificación ya fijaba Jinja2 y WeasyPrint. Dejaba abierto cómo hacer el mapa: una imagen generada en el servidor o una captura del lienzo del navegador.
 
 El panel de Descargas de la Fase 6 también tiene un botón de datos para quien quiera trabajar las notas en Excel o en un SIG.

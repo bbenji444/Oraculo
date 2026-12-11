@@ -11,8 +11,9 @@ pregunta con una representación visual y una línea de conclusión:
   de actuación hubo?» (Benji, 02/11/2026: «haz otra que aporte un valor
   mayor»): quien recibe un reporte cada 8 horas quiere saber qué se movió.
 - ``state_cards``: ¿qué pasa en cada estado?
-- ``reliability``: ¿qué tan confiable es? (confianza de la IA y precisión
-  del lugar).
+- ``reliability``: ¿qué tan confiable es? (precisión del lugar y medios
+  distintos). Sin la confianza de la IA: el reporte no habla de cómo se hizo
+  (Benji, 11/12/2026).
 - ``takeaways``: la conclusión de una línea de cada pregunta.
 
 Todo se calcula de los datos guardados, sin IA y sin red. El tipo de
@@ -39,7 +40,6 @@ from app.adapters.reports.oraculo import (
     category_color,
     category_name,
     clean,
-    confidence,
     ranked_stories,
     state_code,
     state_name,
@@ -244,21 +244,18 @@ def state_cards(
 
 @dataclass(frozen=True, slots=True)
 class Reliability:
-    """¿Qué tan confiable es? Confianza de la IA y precisión del lugar.
+    """¿Qué tan confiable es? Precisión del lugar y medios distintos.
 
     Attributes:
-        confidence: Notas con confianza ALTA, MEDIA y BAJA (en ese orden).
         precision: Notas con lugar preciso, solo estado, solo país y sin
             ubicación (en ese orden).
         outlets: Medios distintos.
     """
 
-    confidence: tuple[Bar, ...]
     precision: tuple[Bar, ...]
     outlets: int
 
 
-CONFIDENCE_COLORS = (("ALTA", "#1aa37a"), ("MEDIA", "#e0a100"), ("BAJA", "#d6455d"))
 PRECISION_GROUPS = (
     ("Lugar preciso", "#0369a1", ("municipality", "locality")),
     ("Solo estado", "#7fb6d9", ("state",)),
@@ -275,7 +272,7 @@ def _bars(counts: Sequence[tuple[str, str, int]], total: int) -> tuple[Bar, ...]
 
 
 def reliability(articles: Sequence[ArticleItem]) -> Reliability:
-    """¿Qué tan confiable es? Reparto de la confianza y de la precisión.
+    """¿Qué tan confiable es? Reparto de la precisión del lugar y medios distintos.
 
     Args:
         articles: Notas relevantes.
@@ -284,7 +281,6 @@ def reliability(articles: Sequence[ArticleItem]) -> Reliability:
         Los repartos; ``share`` es la parte del total (para barras apiladas).
     """
     total = len(articles)
-    by_confidence = Counter(confidence(a) for a in articles)
     by_precision: Counter[str] = Counter()
     for article in articles:
         precision = article.primary.precision if article.primary else None
@@ -292,9 +288,6 @@ def reliability(articles: Sequence[ArticleItem]) -> Reliability:
         by_precision[group or NO_PLACE[0]] += 1
     outlets = {a.source_name or a.source_domain for a in articles} - {None}
     return Reliability(
-        confidence=_bars(
-            [(level, color, by_confidence[level]) for level, color in CONFIDENCE_COLORS], total
-        ),
         precision=_bars(
             [(name, color, by_precision[name]) for name, color, _ in PRECISION_GROUPS]
             + [(NO_PLACE[0], NO_PLACE[1], by_precision[NO_PLACE[0]])],
@@ -352,8 +345,9 @@ def takeaways(
         if line.peaks
         else ""
     )
-    high = trust.confidence[0].count
-    trust_line = f"{high} de {total} notas con confianza alta; {trust.outlets} medios distintos."
+    # El primer grupo de precisión es «Lugar preciso» (PRECISION_GROUPS).
+    precise = trust.precision[0].count
+    trust_line = f"{precise} de {total} notas con lugar preciso; {trust.outlets} medios distintos."
     return Takeaways(crimes, places, timing, trust_line)
 
 

@@ -4,8 +4,9 @@ Benji pidió un reporte «mucho más dinámico, muy visual, muy formal», con lo
 que les gustó a sus jefes (el mapa de México con porcentajes) y «más cosas
 así»: categorías, línea del tiempo y las noticias divididas por estado con
 despliegue tipo chevron. El lenguaje visual se homologa con los expedientes
-de Oráculo 2.0: número de expediente, banda de confidencialidad e insignias
-de confianza.
+de Oráculo 2.0: número de expediente, banda de confidencialidad e insignias.
+La de «confianza de la IA» se quitó: el reporte no habla de cómo se hizo
+(Benji, 11/12/2026).
 
 Aquí se calcula todo eso a partir de las notas relevantes, sin IA:
 
@@ -20,7 +21,7 @@ Aquí se calcula todo eso a partir de las notas relevantes, sin IA:
   cronología del reporte (los que más medios publicaron).
 - ``state_groups`` y ``limit_groups``: Estado ▸ Categoría ▸ Noticias,
   numeradas para citarlas, con un tope para no saturar el PDF.
-- ``badges``: las insignias de cada nota (categoría, quién actúa, confianza).
+- ``badges``: las insignias de cada nota (categoría y quién actúa).
 - ``network_svg``: la red de nodos de la portada.
 - ``clean``: quita emojis y símbolos que la fuente del PDF no tiene.
 
@@ -83,9 +84,6 @@ DONUT_CENTER = 60.0
 FULL_TURN = 0.9999
 # Pasando media vuelta el arco SVG toma el camino largo (bandera large-arc).
 HALF_TURN = 0.5
-# Umbrales de la insignia de confianza (puntaje de relevancia de la IA, 0 a 1).
-HIGH_CONFIDENCE = 0.85
-MEDIUM_CONFIDENCE = 0.6
 # Red de la portada: nodos y distancia máxima para unirlos (en unidades del lienzo).
 NETWORK_NODES = 46
 NETWORK_LINK_DISTANCE = 150
@@ -473,8 +471,8 @@ class Badge:
     """Una insignia de una nota (estilo de los expedientes de Oráculo 2.0).
 
     Attributes:
-        text: Texto («FGR FEDERAL», «CONFIANZA ALTA»).
-        kind: Estilo: ``category``, ``authority``, ``confidence`` o ``ai``.
+        text: Texto («ARMAS Y EXPLOSIVOS», «FGR FEDERAL»).
+        kind: Estilo: ``category`` o ``authority``.
         color: Color de fondo, si lo lleva (las categorías).
     """
 
@@ -483,19 +481,11 @@ class Badge:
     color: str = ""
 
 
-def confidence(article: ArticleItem) -> str:
-    """Confianza de la IA en que la nota es relevante: ALTA, MEDIA o BAJA."""
-    scores = [j.relevance_score for j in article.judgements if j.is_relevant]
-    best = max(scores, default=0.0)
-    if best >= HIGH_CONFIDENCE:
-        return "ALTA"
-    if best >= MEDIUM_CONFIDENCE:
-        return "MEDIA"
-    return "BAJA"
-
-
 def badges(article: ArticleItem) -> tuple[Badge, ...]:
-    """Las insignias de una nota: categoría, quién actúa y confianza.
+    """Las insignias de una nota: categoría y quién actúa.
+
+    Sin insignia de confianza de la IA: el reporte no habla de cómo se hizo
+    (Benji, 11/12/2026).
 
     Args:
         article: La nota.
@@ -506,7 +496,6 @@ def badges(article: ArticleItem) -> tuple[Badge, ...]:
     items = [Badge(category_name(article).upper(), "category", category_color(article))]
     if article.authority and article.authority is not Authority.UNKNOWN:
         items.append(Badge(AUTHORITY_LABEL[article.authority].upper(), "authority"))
-    items.append(Badge(f"CONFIANZA {confidence(article)}", "confidence"))
     return tuple(items)
 
 

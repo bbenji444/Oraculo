@@ -148,3 +148,14 @@ Así el PDF se reconoce como parte del mismo sistema. Orbitron sigue solo en la 
 
   Solo sale en las corridas automáticas, que tienen una anterior (`ReportData.previous_articles`). Las preguntas se numeran solas, así no queda un hueco en las búsquedas manuales. El tipo de actuación sigue en las fichas por estado y en los hechos destacados.
 - **Barlow.** Benji la eligió entre tres muestras del mismo reporte: Barlow Semi Condensed en títulos y cifras, y Barlow en el texto. Ver `fonts/README.md`.
+
+## Ajuste: solo el reporte, sin costos ni cómo se hizo (11/12/2026, ADR-0127)
+
+Benji: «no quiero que me muestres para nada cuánto nos está costando la inteligencia artificial … en reportes PDFs, HTMLs, no quiero que hables de nada de cómo se hizo esto. Solamente déjame el reporte». Del PDF y de la vista en pantalla se quitó:
+
+- la fila «Fuentes» de la portada;
+- las insignias «IA · INFERENCIA» (punto 3 de la Decisión) y la línea «Generado por IA» con el modelo;
+- la insignia «CONFIANZA ALTA/MEDIA/BAJA» y la gráfica «Confianza de la IA en la relevancia»: la pregunta 09 queda con la precisión del lugar y los medios, y su conclusión dice cuántas notas tienen lugar preciso;
+- el anexo «Metodología y fuentes», la tabla «Proveedores consultados» y la línea de créditos y costo en USD.
+
+Si no hay resumen ejecutivo se lee «Resumen no disponible.»; la causa (falta la llave o falló la IA) queda en el log. Por los términos de GDELT, cuando la búsqueda usó sus datos queda al final una sola línea: «Incluye datos de The GDELT Project (gdeltproject.org).». El CSV y el GeoJSON no cambian.

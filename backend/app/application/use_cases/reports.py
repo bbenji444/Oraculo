@@ -6,7 +6,8 @@
 - los conteos por subregión;
 - el mapa;
 - las notas relevantes;
-- los proveedores con sus créditos.
+- los proveedores consultados (el reporte solo los usa para saber si cita a
+  GDELT; no muestra créditos ni costos, Benji, 11/12/2026).
 
 ``ExportSearch`` junta las notas para el CSV y el GeoJSON. Los dos dejan un
 ``report.generated`` en la bitácora.
@@ -55,10 +56,12 @@ logger = logging.getLogger(__name__)
 
 Clock = Callable[[], datetime]
 
-# Lo que se lee en la portada cuando no hay resumen ejecutivo.
+# Lo que se lee en el reporte cuando no hay resumen ejecutivo. Ninguno habla de
+# la IA ni de su llave: el reporte no dice cómo se hizo (Benji, 11/12/2026). La
+# causa técnica queda en el log.
 NO_NOTES_NOTICE = "No hay notas relevantes: no hay nada que resumir."
-NO_LLM_NOTICE = "No se generó el resumen automático: falta la llave de la IA en el servidor."
-FAILED_NOTICE = "No se pudo generar el resumen automático. El resto del reporte está completo."
+NO_LLM_NOTICE = "Resumen no disponible."
+FAILED_NOTICE = "Resumen no disponible. El resto del reporte está completo."
 # Ubicaciones que el mapa dibuja con anillo punteado (solo estado o país, §14.2).
 _COARSE = frozenset({Precision.STATE.value, Precision.COUNTRY.value})
 
@@ -102,9 +105,9 @@ class ReportData:
         unlocated: Notas sin ubicación.
         articles: Notas relevantes, de la más reciente a la más vieja.
         summary: Resumen ejecutivo, o ``None``.
-        summary_model: Modelo que lo escribió.
-        summary_notice: Por qué no hay resumen, si no lo hay.
-        providers: Uso de cada proveedor.
+        summary_model: Modelo que lo escribió. El reporte nunca lo muestra.
+        summary_notice: Línea neutra que se lee si no hay resumen.
+        providers: Uso de cada proveedor (solo decide la cita de GDELT).
         map_svg: Mapa estático (``<svg>``).
         generated_at: Cuándo se generó (UTC).
         generated_by: Quién lo pidió.
@@ -351,6 +354,11 @@ class BuildReport:
         if not notes:
             return None, NO_NOTES_NOTICE
         if self._summarizer is None or self._prices is None:
+            # El reporte ya no lo dice; queda aquí para quien opera el servidor.
+            logger.warning(
+                "No se generó el resumen ejecutivo: falta la llave de la IA",
+                extra={"search_id": str(search.search_id)},
+            )
             return None, NO_LLM_NOTICE
         request = SummaryRequest(
             [c.name for c in search.concepts],

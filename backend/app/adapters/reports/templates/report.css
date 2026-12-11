@@ -11,7 +11,7 @@
  *
  * Rediseño Oráculo (F12.10, ADR-0033): portada oscura con red de nodos y
  * banda de confidencialidad, número de expediente en cada página, títulos en
- * Orbitron, insignias de confianza y marcadores plegables (Estado ▸
+ * Orbitron, insignias de categoría y marcadores plegables (Estado ▸
  * Categoría ▸ Nota) en el panel del lector de PDF. Las páginas interiores
  * siguen en blanco para que se impriman bien.
  */
@@ -620,61 +620,11 @@ table.totals .total td {
   color: var(--muted);
 }
 
-/* ---------------------------------------------------------------- Anexo */
+/* ------------------------------------------------------------ Cita GDELT */
 
-.annex {
-  break-before: page;
-}
-
-.method {
-  display: flex;
-  gap: 14pt;
-  margin-bottom: 12pt;
-  font-size: 8.5pt;
-}
-
-.method > div {
-  flex: 1;
-}
-
-.method ol,
-.method ul {
-  margin: 0;
-  padding-left: 12pt;
-}
-
-.method li {
-  margin-bottom: 4pt;
-}
-
-ul.precision {
-  list-style: none;
-  padding-left: 0;
-}
-
-table.grid {
-  margin-bottom: 8pt;
-  font-size: 8pt;
-}
-
-table.grid th,
-table.grid td {
-  padding: 3pt 5pt;
-  border-bottom: 0.5pt solid var(--line);
-  text-align: left;
-}
-
-table.grid th {
-  font-size: 7pt;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border-bottom: 1pt solid var(--ink);
-}
-
-table.grid th.num,
-table.grid td.num {
-  text-align: right;
+/* La única línea del cierre: la cita que piden los términos de GDELT. */
+.attribution {
+  margin-top: 12pt;
 }
 
 /* En pantalla (vista previa o "Imprimir"), una hoja centrada. */
@@ -691,8 +641,7 @@ table.grid td.num {
   }
 
   .analysis,
-  .news,
-  .annex {
+  .news {
     margin-top: 32px;
   }
 }
@@ -850,17 +799,6 @@ h2.section {
 .card-count,
 .peak strong {
   font-family: var(--tech);
-}
-
-.badge-ai {
-  margin-left: 4pt;
-  padding: 1pt 4pt;
-  border: 0.6pt solid var(--oraculo-a2);
-  border-radius: 2pt;
-  font: 700 5.5pt var(--tech);
-  letter-spacing: 0.12em;
-  vertical-align: middle;
-  color: var(--oraculo-a1);
 }
 
 .summary {
@@ -1073,11 +1011,6 @@ table.stacks td.num {
 .ins-authority {
   border-color: var(--oraculo-a1);
   color: var(--oraculo-a1);
-}
-
-.ins-confidence {
-  border-color: var(--muted);
-  color: var(--muted);
 }
 
 /* Novedades de una corrida automática frente a la anterior (ADR-0034). */
@@ -1650,20 +1583,7 @@ table.hbars td.num {
   color: var(--text);
 }
 
-/* ¿Qué tan confiable es? Dos barras apiladas lado a lado. */
-.trust-grid {
-  display: table;
-  width: 100%;
-  margin-bottom: 8pt;
-}
-
-.trust-grid > div {
-  display: table-cell;
-  width: 50%;
-  padding-right: 12pt;
-  vertical-align: top;
-}
-
+/* ¿Qué tan confiable es? La precisión del lugar en una barra apilada. */
 .stackbar {
   height: 14pt;
 }
@@ -1698,11 +1618,8 @@ td.ix-num {
 .summary p,
 .top-text,
 .tl-text,
-.method p,
-.method li,
 .novelty-count,
-.omitted,
-.annex > p {
+.omitted {
   font-family: var(--serif);
   text-align: justify;
   hyphens: auto;
