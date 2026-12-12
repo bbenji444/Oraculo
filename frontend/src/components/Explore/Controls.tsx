@@ -1,5 +1,5 @@
 /**
- * Controles sobre el globo: «Mis casos», día/noche y la leyenda de precisión
+ * Controles sobre el globo: «Mis casos», «Girar globo», día/noche y la leyenda de precisión
  * (Benji, 11/11/2026: el giro es automático y la animación siempre lenta, ya
  * no se eligen) (§14.2: lo ubicado solo por estado o país se dibuja con
  * anillo punteado, para no hacer creer que pasó en el centro exacto).
@@ -37,11 +37,36 @@ export function MyCasesToggle() {
   );
 }
 
+/**
+ * «Girar globo», como en el localizador (Benji, 11/12/2026: «aún no veo el
+ * botón de girar mundo como en el de geolocalización»): hace ya lo que haría
+ * la ausencia de 5 minutos (useIdleSpin). De cerca, el globo primero se aleja
+ * y luego gira (ver «Giro» en ExploreGlobe). Si ya gira, lo detiene.
+ */
+export function SpinToggle() {
+  const spinning = useExplorerStore((s) => s.spinning);
+  return (
+    <button
+      type="button"
+      aria-pressed={spinning}
+      onClick={() => {
+        useExplorerStore.getState().setSpinning(!spinning);
+      }}
+      title={spinning ? 'Detener el giro del globo' : 'Girar el globo'}
+      className="hud-btn hud-btn--sm bg-[#050d12]/90"
+    >
+      <Icon name="language" className="text-cyan-200" />
+      {spinning ? 'Detener giro' : 'Girar globo'}
+    </button>
+  );
+}
+
 export function GlobeControls() {
   const earth = useExplorerStore((s) => s.earth);
   const setEarth = useExplorerStore((s) => s.setEarth);
   return (
     <div className="flex flex-wrap items-center gap-2">
+      <SpinToggle />
       <EarthToggle earth={earth} onChange={setEarth} />
     </div>
   );
