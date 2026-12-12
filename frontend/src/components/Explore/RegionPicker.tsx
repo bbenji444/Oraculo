@@ -15,6 +15,11 @@
  *
  * Arriba, «México · Todo el mundo» (ADR-0112): con «Todo el mundo» se busca
  * en español sin país y no hay estados ni municipios que elegir.
+ *
+ * Con otro país elegido (p. ej. «Estados Unidos», desde el buscador), arriba
+ * salen «México · Estados Unidos · Todo el mundo» y la lista de estados dice
+ * «Elige un estado»: «Todo México» ya no aparece como elegido, así que picarlo
+ * regresa a México (Benji, 11/12/2026: había que pasar por «Todo el mundo»).
  */
 import { useId, useState } from 'react';
 
@@ -27,16 +32,33 @@ import { HudSegmented } from '../ui/HudSegmented';
 import { HudSelect } from '../ui/HudSelect';
 import { Icon } from '../ui/Icon';
 
+/** Valor de la lista de estados cuando lo elegido es otro país. */
+const OTHER_COUNTRY = 'otro-pais';
+
 interface LevelSelectProps {
   label: string;
   value: number | null;
+  /**
+   * Lo que dice la lista cuando lo elegido no es ninguna de sus opciones
+   * (otro país en la de estados). Así el «Todo …» de arriba no sale como
+   * elegido: `HudSelect` no avisa si se pica la opción que ya está elegida.
+   */
+  outside?: string;
   options: { id: number; name: string }[] | undefined;
   disabled: boolean;
   onChange: (id: number | null) => void;
   placeholder: string;
 }
 
-function LevelSelect({ label, value, options, disabled, onChange, placeholder }: LevelSelectProps) {
+function LevelSelect({
+  label,
+  value,
+  outside,
+  options,
+  disabled,
+  onChange,
+  placeholder,
+}: LevelSelectProps) {
   const id = useId();
   return (
     // La etiqueta va aparte (htmlFor): envolviendo al menú, su nombre accesible
@@ -48,13 +70,15 @@ function LevelSelect({ label, value, options, disabled, onChange, placeholder }:
       <HudSelect
         id={id}
         size="sm"
-        value={value === null ? '' : String(value)}
+        value={outside ? OTHER_COUNTRY : value === null ? '' : String(value)}
         disabled={disabled}
         options={[
+          ...(outside ? [{ value: OTHER_COUNTRY, label: outside }] : []),
           { value: '', label: placeholder },
           ...(options ?? []).map((option) => ({ value: String(option.id), label: option.name })),
         ]}
         onChange={(next) => {
+          if (next === OTHER_COUNTRY) return;
           onChange(next === '' ? null : Number(next));
         }}
       />
@@ -72,8 +96,16 @@ export function RegionPicker() {
   const mexicoId = states?.[0]?.parent_id ?? null;
   const worldId = useRegionsByLevel('world').data?.[0]?.id ?? null;
   const isWorld = detail?.level === 'world';
-  // El primer botón lleva el país elegido («Colombia» si se buscó Colombia).
-  const countryName = detail && !isWorld ? (detail.ancestors[0]?.name ?? detail.name) : 'México';
+  // El país de lo elegido: él mismo o el ancestro que es país.
+  const country =
+    detail && !isWorld
+      ? detail.level === 'country'
+        ? detail
+        : detail.ancestors.find((ancestor) => ancestor.level === 'country')
+      : undefined;
+  // Otro país que no es México (p. ej. «Estados Unidos» desde el buscador).
+  const otherCountry =
+    country !== undefined && mexicoId !== null && country.id !== mexicoId ? country : undefined;
   const municipalities = useChildRegions(stateId).data;
   const localities = useChildRegions(municipalityId).data;
   // Filtro de texto para las localidades: un municipio puede tener cientos.
@@ -87,14 +119,16 @@ export function RegionPicker() {
       {worldId !== null && (
         <HudSegmented
           label="Alcance de la búsqueda"
-          value={isWorld ? 'world' : 'country'}
+          value={isWorld ? 'world' : otherCountry ? 'other' : 'mexico'}
           options={[
-            { value: 'country', label: countryName },
+            { value: 'mexico', label: 'México' },
+            // El otro país lleva su botón mientras esté elegido.
+            ...(otherCountry ? [{ value: 'other', label: otherCountry.name }] : []),
             { value: 'world', label: 'Todo el mundo' },
           ]}
           onChange={(scope) => {
             if (scope === 'world') selectRegion(worldId);
-            else if (isWorld) selectRegion(mexicoId);
+            else if (scope === 'mexico' && (isWorld || otherCountry)) selectRegion(mexicoId);
           }}
         />
       )}
@@ -132,6 +166,7 @@ export function RegionPicker() {
           <LevelSelect
             label="Estado"
             value={stateId}
+            outside={otherCountry ? 'Elige un estado' : undefined}
             options={states}
             disabled={!states}
             placeholder="Todo México"
