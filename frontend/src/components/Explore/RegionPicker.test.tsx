@@ -19,8 +19,17 @@ const WORLD = {
   parent_id: null,
   ancestors: [],
 };
+// Otro país, como cuando se busca «Estados Unidos» en el buscador.
+const USA = {
+  id: 301,
+  level: 'country',
+  name: 'Estados Unidos',
+  display_name: 'Estados Unidos',
+  parent_id: WORLD_ID,
+  ancestors: [{ id: WORLD_ID, level: 'world', name: 'Mundo' }],
+};
 // La región que devuelve el detalle; cada prueba la cambia si la necesita.
-let detail: typeof WORLD | undefined;
+let detail: typeof WORLD | typeof USA | undefined;
 
 vi.mock('../../hooks/useRegions', () => ({
   useRegionDetail: () => ({ data: detail }),
@@ -84,6 +93,33 @@ describe('RegionPicker', () => {
     screen.getByText(/Noticias en español de cualquier país/);
     expect(screen.queryByRole('combobox', { name: 'Estado' })).toBeNull();
 
+    fireEvent.click(screen.getByRole('button', { name: 'México' }));
+
+    expect(useExplorerStore.getState().regionId).toBe(MEXICO_ID);
+  });
+
+  it('desde otro país, «Todo México» de la lista de estados regresa a México', () => {
+    // Benji, 11/12/2026: con Estados Unidos elegido, picar «Todo México» no
+    // hacía nada; había que pasar por «Todo el mundo».
+    useExplorerStore.getState().selectRegion(USA.id);
+    detail = USA;
+    render(<RegionPicker />);
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Estado' }));
+    // HudSelect elige con mousedown (no pierde el foco antes).
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'Todo México' }));
+
+    expect(useExplorerStore.getState().regionId).toBe(MEXICO_ID);
+  });
+
+  it('desde otro país también se regresa con el botón «México»', () => {
+    useExplorerStore.getState().selectRegion(USA.id);
+    detail = USA;
+    render(<RegionPicker />);
+
+    expect(
+      screen.getByRole('button', { name: 'Estados Unidos' }).getAttribute('aria-pressed'),
+    ).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'México' }));
 
     expect(useExplorerStore.getState().regionId).toBe(MEXICO_ID);
