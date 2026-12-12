@@ -9,10 +9,13 @@
  * Agregar dos veces no duplica nada (lo garantiza la API). Solo se ofrecen
  * casos abiertos: los cerrados no admiten notas hasta reabrirlos.
  *
+ * La lista se cierra al tocar fuera de ella (11/12/2026).
+ *
  * No hace: no quita notas (eso está en la sección Casos).
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { useCloseOnOutside } from '../../hooks/useCloseOnOutside';
 import { useAddCaseArticle, useCasesForArticle, useCreateCase } from '../../hooks/useCases';
 import type { Case } from '../../services/cases';
 import { useExplorerStore } from '../../store/explorer';
@@ -45,6 +48,10 @@ export function AddToCase({ articleId }: AddToCaseProps) {
   const inCases = ordered.filter((c) => c.has_article);
   const busy = add.isPending || create.isPending;
   const error = add.error ?? create.error;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useCloseOnOutside(rootRef, open, () => {
+    setOpen(false);
+  });
 
   function addTo(target: Case) {
     add.mutate(
@@ -74,7 +81,7 @@ export function AddToCase({ articleId }: AddToCaseProps) {
   }
 
   return (
-    <div className="space-y-2 border-t border-white/10 pt-2.5">
+    <div ref={rootRef} className="space-y-2 border-t border-white/10 pt-2.5">
       <div className="flex flex-wrap items-center gap-1.5">
         {last && !last.has_article ? (
           <button

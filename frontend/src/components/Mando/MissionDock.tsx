@@ -23,13 +23,15 @@
  *   expediente tengan espacio;
  * - minimizada: una pastilla.
  *
- * Atajos: «/» abre la región, Esc cierra la tarjeta abierta.
+ * Atajos: «/» abre la región, Esc cierra la tarjeta abierta. Un toque fuera de
+ * la tarjeta (en el globo, en la consola) también la cierra (11/12/2026).
  *
  * No hace: no tiene reglas propias para lanzar; usa useSearchLauncher, igual
  * que el diseño 2.
  */
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
+import { useCloseOnOutside } from '../../hooks/useCloseOnOutside';
 import { useConcepts } from '../../hooks/useConcepts';
 import { useNow } from '../../hooks/useNow';
 import { useMe } from '../../hooks/useAuth';
@@ -224,6 +226,19 @@ function SlotEditor({ launcher }: { launcher: Launcher }) {
   useEffect(() => {
     if (slot === 'region') ref.current?.querySelector<HTMLInputElement>('input')?.focus();
   }, [slot]);
+
+  // Tocar fuera cierra la tarjeta, como «Listo» (Benji, 11/12/2026: «no es
+  // forzosamente que le demos al tache»). Las partes de la frase no cuentan:
+  // tocar otra cambia de tarjeta y tocar la misma la cierra con su clic.
+  // «Qué rastrear» es una ventana con fondo oscuro que ya se cierra así.
+  useCloseOnOutside(
+    ref,
+    slot !== null && slot !== 'concepts',
+    () => {
+      setSlot(null);
+    },
+    '.mando-token',
+  );
 
   if (!slot) return null;
   // «Qué rastrear» es una ventana al centro: la FGR con sus subdivisiones y
@@ -486,6 +501,9 @@ function MissionScope({ ready }: { ready: boolean }) {
  * que el clic no había agarrado (Benji, 11/12/2026: «el cliente no puede estar
  * adivinando si su búsqueda ya está en proceso»).
  */
+/** Las ondas del encendido, una tras otra (tres se leen como un pulso). */
+const IGNITE_RINGS = [0, 1, 2];
+
 function LaunchingPanel({ general }: { general: boolean }) {
   return (
     <section
@@ -495,14 +513,25 @@ function LaunchingPanel({ general }: { general: boolean }) {
     >
       <span aria-hidden="true" className="mando-beam" />
       <span aria-hidden="true" className="mando-scanline" />
-      <header className="mb-3 flex items-center gap-3">
+      {/* El encendido (mando.css): fogonazo, línea y ondas desde el botón. */}
+      <span aria-hidden="true" className="mando-ignite-flash" />
+      <span aria-hidden="true" className="mando-ignite-line" />
+      {IGNITE_RINGS.map((index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className="mando-ignite-ring"
+          style={{ '--i': index } as CSSProperties}
+        />
+      ))}
+      <header className="relative mb-3 flex items-center gap-3">
         <span aria-hidden="true" className="hud-dot hud-dot--live" />
         <span className="mando-kicker">Barrido en curso · Preparando</span>
         <span className="ml-auto">
           <MissionClock />
         </span>
       </header>
-      <div className="space-y-4">
+      <div className="relative space-y-4">
         <p role="status" className="quick-pending text-[13.5px] font-semibold text-slate-50">
           <span aria-hidden="true" className="quick-pending__dot" />
           {general ? 'Preparando la búsqueda con lo que escribiste…' : 'Lanzando la consulta…'}
