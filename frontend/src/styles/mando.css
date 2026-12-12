@@ -267,8 +267,32 @@
   pointer-events: none;
 }
 .mando-launch-wrap:has(.hud-btn:hover:not(:disabled)) .mando-launch-ring,
-.mando-launch-wrap:has(.hud-btn:focus-visible) .mando-launch-ring {
+.mando-launch-wrap:has(.hud-btn:focus-visible) .mando-launch-ring,
+.mando-launch-wrap[data-ready] .mando-launch-ring {
   opacity: 1;
+}
+/* Lista para lanzar: la luz ya corre sola y, al pasar el mouse, acelera
+   (Benji, 11/12/2026: «un efecto distinto y mucho más vivo»). */
+.mando-launch-wrap[data-ready]:has(.hud-btn:hover) .mando-launch-ring {
+  animation-duration: 0.9s;
+}
+/* Un destello cruza la cara del botón cada pocos segundos, como una carga. */
+.mando-launch-wrap[data-ready] > .hud-btn:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(200 248 255 / 0.35) 48%,
+    rgb(255 255 255 / 0.55) 50%,
+    rgb(200 248 255 / 0.35) 52%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: mando-launch-glint 3.2s var(--hud-ease) infinite;
+  pointer-events: none;
 }
 /* Onda expansiva al lanzar. */
 .mando-shock {
@@ -792,6 +816,60 @@
 /* Franja de escaneo que recorre la consola mientras busca. */
 .mando-sweeping {
   overflow: hidden;
+  /* La entrada de .mando-dock más el brillo del encendido en el borde. */
+  animation:
+    mando-rise 0.9s var(--hud-ease) both,
+    mando-ignite-glow 1.2s var(--hud-ease);
+}
+/* Encendido al lanzar (Benji, 11/12/2026: «mucho más vivo a la hora de
+   iniciar un barrido»). En el mismo clic la consola pasa a «Preparando» y el
+   botón desaparece, así que el efecto nace aquí: un fogonazo cian llena la
+   consola, una línea de luz la cruza desde donde estaba el botón (a la
+   derecha) y tres ondas salen de ese punto. Solo una vez, al entrar. */
+.mando-ignite-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(
+    120% 160% at 88% 60%,
+    rgb(120 235 255 / 0.4),
+    rgb(0 210 255 / 0.12) 40%,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: mando-ignite-flash 0.9s ease-out;
+}
+.mando-ignite-line {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  z-index: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--hud-cyan) 60%, #fff);
+  box-shadow: 0 0 16px var(--hud-cyan);
+  opacity: 0;
+  transform-origin: right;
+  pointer-events: none;
+  animation: mando-ignite-line 0.8s var(--hud-ease) 0.05s;
+}
+.mando-ignite-ring {
+  position: absolute;
+  top: 60%;
+  left: 88%;
+  z-index: 0;
+  width: 90px;
+  aspect-ratio: 1;
+  border: 2px solid var(--hud-cyan);
+  border-radius: 50%;
+  box-shadow:
+    0 0 14px rgb(0 210 255 / 0.7),
+    inset 0 0 14px rgb(0 210 255 / 0.5);
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: mando-ignite-ring 1.3s var(--hud-ease) calc(var(--i, 0) * 0.18s);
 }
 .mando-scanline {
   position: absolute;
@@ -1286,6 +1364,59 @@
   }
 }
 
+@keyframes mando-launch-glint {
+  0%,
+  55% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes mando-ignite-glow {
+  0% {
+    box-shadow:
+      0 0 0 1px rgb(200 248 255 / 0.9),
+      0 0 60px rgb(0 210 255 / 0.65);
+  }
+}
+
+@keyframes mando-ignite-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+}
+
+@keyframes mando-ignite-line {
+  0% {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  60% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mando-ignite-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+
 @keyframes mando-launch-orbit {
   to {
     --launch-angle: 360deg;
@@ -1385,6 +1516,11 @@
   .mando-editor,
   .mando-launch-ring,
   .mando-shock,
+  .mando-launch-wrap[data-ready] > .hud-btn:not(:disabled)::after,
+  .mando-sweeping,
+  .mando-ignite-flash,
+  .mando-ignite-line,
+  .mando-ignite-ring,
   .mando-console-grid-bg,
   .mando-scope-sweep,
   .mando-scope-blip,

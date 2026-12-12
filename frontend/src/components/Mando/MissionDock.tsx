@@ -501,6 +501,9 @@ function MissionScope({ ready }: { ready: boolean }) {
  * que el clic no había agarrado (Benji, 11/12/2026: «el cliente no puede estar
  * adivinando si su búsqueda ya está en proceso»).
  */
+/** Las ondas del encendido, una tras otra (tres se leen como un pulso). */
+const IGNITE_RINGS = [0, 1, 2];
+
 function LaunchingPanel({ general }: { general: boolean }) {
   return (
     <section
@@ -510,14 +513,25 @@ function LaunchingPanel({ general }: { general: boolean }) {
     >
       <span aria-hidden="true" className="mando-beam" />
       <span aria-hidden="true" className="mando-scanline" />
-      <header className="mb-3 flex items-center gap-3">
+      {/* El encendido (mando.css): fogonazo, línea y ondas desde el botón. */}
+      <span aria-hidden="true" className="mando-ignite-flash" />
+      <span aria-hidden="true" className="mando-ignite-line" />
+      {IGNITE_RINGS.map((index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className="mando-ignite-ring"
+          style={{ '--i': index } as CSSProperties}
+        />
+      ))}
+      <header className="relative mb-3 flex items-center gap-3">
         <span aria-hidden="true" className="hud-dot hud-dot--live" />
         <span className="mando-kicker">Barrido en curso · Preparando</span>
         <span className="ml-auto">
           <MissionClock />
         </span>
       </header>
-      <div className="space-y-4">
+      <div className="relative space-y-4">
         <p role="status" className="quick-pending text-[13.5px] font-semibold text-slate-50">
           <span aria-hidden="true" className="quick-pending__dot" />
           {general ? 'Preparando la búsqueda con lo que escribiste…' : 'Lanzando la consulta…'}
