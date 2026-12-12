@@ -23,13 +23,15 @@
  *   expediente tengan espacio;
  * - minimizada: una pastilla.
  *
- * Atajos: «/» abre la región, Esc cierra la tarjeta abierta.
+ * Atajos: «/» abre la región, Esc cierra la tarjeta abierta. Un toque fuera de
+ * la tarjeta (en el globo, en la consola) también la cierra (11/12/2026).
  *
  * No hace: no tiene reglas propias para lanzar; usa useSearchLauncher, igual
  * que el diseño 2.
  */
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
+import { useCloseOnOutside } from '../../hooks/useCloseOnOutside';
 import { useConcepts } from '../../hooks/useConcepts';
 import { useNow } from '../../hooks/useNow';
 import { useMe } from '../../hooks/useAuth';
@@ -224,6 +226,19 @@ function SlotEditor({ launcher }: { launcher: Launcher }) {
   useEffect(() => {
     if (slot === 'region') ref.current?.querySelector<HTMLInputElement>('input')?.focus();
   }, [slot]);
+
+  // Tocar fuera cierra la tarjeta, como «Listo» (Benji, 11/12/2026: «no es
+  // forzosamente que le demos al tache»). Las partes de la frase no cuentan:
+  // tocar otra cambia de tarjeta y tocar la misma la cierra con su clic.
+  // «Qué rastrear» es una ventana con fondo oscuro que ya se cierra así.
+  useCloseOnOutside(
+    ref,
+    slot !== null && slot !== 'concepts',
+    () => {
+      setSlot(null);
+    },
+    '.mando-token',
+  );
 
   if (!slot) return null;
   // «Qué rastrear» es una ventana al centro: la FGR con sus subdivisiones y

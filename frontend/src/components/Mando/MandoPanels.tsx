@@ -20,6 +20,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 
+import { useCloseOnOutside } from '../../hooks/useCloseOnOutside';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { Article, Search } from '../../services/searches';
 import { useExplorerStore } from '../../store/explorer';
@@ -172,12 +173,19 @@ export function MandoPanels({
 /**
  * Celular: «Mis casos», giro, día o noche, velocidad y la leyenda caben en un
  * botón redondo arriba a la izquierda; al tocarlo se despliegan (Benji,
- * 11/11/2026: «de una manera muy comprimida»).
+ * 11/11/2026: «de una manera muy comprimida»). Tocar fuera lo cierra.
  */
 function PhoneGlobeMenu() {
   const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useCloseOnOutside(menuRef, open, () => {
+    setOpen(false);
+  });
   return (
-    <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-2">
+    <div
+      ref={menuRef}
+      className="pointer-events-none absolute left-3 top-3 z-20 flex flex-col items-start gap-2"
+    >
       <button
         type="button"
         aria-expanded={open}
