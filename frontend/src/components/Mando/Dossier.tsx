@@ -13,8 +13,11 @@
  *   lugar para las dos vistas; abajo la cronología o la lista, compactas, para
  *   que quepan muchas (Benji, 28/10/2026: «quiero que en el listado de
  *   noticias se vean muchas más noticias»). Debajo de esas pestañas, las de
- *   plataforma («Todo · Noticias · Facebook…», ADR-0117) y un botón
- *   discreto «Ver las N descartadas», que las muestra con su marca.
+ *   plataforma («Todo · Noticias · Facebook…», ADR-0117) y el botón
+ *   «Todas · N» (`AllNotesButton`): una ventana con cada nota que trajo la
+ *   búsqueda, también las repetidas y descartadas, y los medios con su logo
+ *   (Benji, 12/12/2026). Reemplaza al «Ver las N descartadas», que no se
+ *   entendía; si ya se ven las descartadas, queda «Ocultar…» para quitarlas.
  *
  * Sin costos ni fuentes consultadas: eso solo lo ve un superusuario en la
  * bitácora (Benji, 11/12/2026).
@@ -33,15 +36,16 @@ import { useTimelineStore } from '../../store/timeline';
 import { categoryColor } from '../Explore/categoryColor';
 import { Chronology } from '../Explore/Chronology';
 import { formatRange, matchesListFilter } from '../Explore/format';
-import { discardedCount, isShown } from '../Explore/relevance';
+import { articleStanding, discardedCount, isShown } from '../Explore/relevance';
 import { ResultsList } from '../Explore/ResultsList';
 import { SearchNotices } from '../Explore/SearchNotices';
 import { DiscardedToggle, HiddenAllNotice } from '../Explore/StandingNote';
-import { categoriesIn, platformFacet, statesIn } from '../Explore/timelineData';
+import { applyTimeline, categoriesIn, platformFacet, statesIn } from '../Explore/timelineData';
 import { GLASS } from '../Explore/ui';
 import { CountUp } from '../ui/CountUp';
 import { DecodeText } from '../ui/DecodeText';
 import { HudSegmented } from '../ui/HudSegmented';
+import { AllNotesButton } from './AllNotesDialog';
 import { FilterPopover } from './FilterPopover';
 import { PlatformTabs } from './PlatformTabs';
 import { ReportButtons } from './ReportViewer';
@@ -144,6 +148,8 @@ export function Dossier({
   const categoryIds = useTimelineStore((s) => s.categoryIds);
   const stateCode = useTimelineStore((s) => s.stateCode);
   const listFilter = useExplorerStore((s) => s.listFilter);
+  const platforms = useTimelineStore((s) => s.platforms);
+  const showDiscarded = useExplorerStore((s) => s.showDiscarded);
 
   // Cada consulta abre su cronología desplegada.
   useEffect(() => {
@@ -183,6 +189,17 @@ export function Dossier({
   const relevantShown = shown.filter((a) => isShown(a, false)).length;
   const categories = categoriesIn(relevant).slice(0, TOP_CATEGORIES);
   const view: DossierView = listOpen ? 'list' : 'chrono';
+  // «Ver en el globo» desde «Todas las notas»: enciende lo que la esconde
+  // (cercanas, descartadas o los filtros de la cronología) y la elige.
+  const locate = (article: Article) => {
+    const explorer = useExplorerStore.getState();
+    const standing = articleStanding(article);
+    if (standing === 'unrelated') explorer.setShowDiscarded(true);
+    else if (standing === 'related' || standing === 'unjudged') explorer.setShowIrrelevant(true);
+    const filters = { range, categoryIds, stateCode, platforms };
+    if (applyTimeline([article], filters).length === 0) useTimelineStore.getState().clear();
+    explorer.selectArticle(article.article_id);
+  };
   const title = `${search.concepts.map((c) => c.name).join(', ')} · ${search.region_name}`;
   return (
     <aside
@@ -327,9 +344,15 @@ export function Dossier({
               <p className="text-[11px] text-slate-400">
                 <span className="text-slate-200">{listed.length}</span> de {articles.length} notas
               </p>
-              <DiscardedToggle count={discarded} className="truncate text-[10px]" />
+              {/* Solo para volver a ocultarlas: verlas es en «Todas». */}
+              {showDiscarded && (
+                <DiscardedToggle count={discarded} className="truncate text-[10px]" />
+              )}
             </div>
-            <FilterPopover articles={relevant} platformArticles={forPlatforms} />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <AllNotesButton articles={articles} onLocate={locate} />
+              <FilterPopover articles={relevant} platformArticles={forPlatforms} />
+            </div>
           </div>
         </div>
         <div className="flex min-h-0 flex-1 flex-col">
