@@ -20,6 +20,11 @@ import type { Article } from './searches';
 const HOSTNAME = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 // El «www.» no cambia de medio: «www.milenio.com» y «milenio.com» comparten logo.
 const WWW_PREFIX = 'www.';
+// Google no es el medio: las notas de su búsqueda web llegan con un enlace
+// suyo («google.com/goto?…», «news.google.com/rss/…») que esconde el sitio
+// real. Con su dominio salía la «G» de Google en Kaseya, Tenable o FortiGuard
+// (Benji, 13/12/2026); mejor la inicial del medio.
+const REDIRECT_DOMAIN = 'google.com';
 
 /**
  * Deja un dominio como lo guarda el servidor: minúsculas, sin punto final ni
@@ -35,23 +40,35 @@ export function normalizeDomain(raw: string | null | undefined): string | null {
   return HOSTNAME.test(domain) ? domain : null;
 }
 
-/**
- * De qué sitio es la nota: su `source_domain` o, si no lo trae, el de su
- * dirección.
- *
- * @param article Nota con su dominio y su URL.
- * @returns El dominio limpio, o `null` si no se puede saber.
- * @example logoDomain({ source_domain: null, url: 'https://www.jornada.com.mx/x' }) // 'jornada.com.mx'
- */
-export function logoDomain(article: Pick<Article, 'source_domain' | 'url'>): string | null {
-  const fromSource = normalizeDomain(article.source_domain);
-  if (fromSource) return fromSource;
+/** El dominio limpio de una dirección, o `null` si la URL está rota. */
+function hostnameOf(url: string): string | null {
   try {
-    return normalizeDomain(new URL(article.url).hostname);
+    return normalizeDomain(new URL(url).hostname);
   } catch {
     // Una URL rota no tiene sitio: se queda con la inicial del medio.
     return null;
   }
+}
+
+/** Si el dominio es de Google, que solo reenvía al sitio real. */
+function isRedirect(domain: string): boolean {
+  return domain === REDIRECT_DOMAIN || domain.endsWith(`.${REDIRECT_DOMAIN}`);
+}
+
+/**
+ * De qué sitio es la nota: su `source_domain` o, si no lo trae, el de su
+ * dirección. Un enlace de Google no cuenta: no dice de qué medio es.
+ *
+ * @param article Nota con su dominio y su URL.
+ * @returns El dominio limpio, o `null` si no se puede saber.
+ * @example logoDomain({ source_domain: null, url: 'https://www.jornada.com.mx/x' }) // 'jornada.com.mx'
+ * @example logoDomain({ source_domain: 'google.com', url: 'https://google.com/goto?url=…' }) // null
+ */
+export function logoDomain(article: Pick<Article, 'source_domain' | 'url'>): string | null {
+  const fromSource = normalizeDomain(article.source_domain);
+  if (fromSource && !isRedirect(fromSource)) return fromSource;
+  const fromUrl = hostnameOf(article.url);
+  return fromUrl && !isRedirect(fromUrl) ? fromUrl : null;
 }
 
 /**
