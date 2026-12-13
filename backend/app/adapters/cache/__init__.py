@@ -1,1 +1,1 @@
-"""Cachés del sistema (Redis): hoy, la de consultas a proveedores."""
+"""Cachés del sistema (Redis): consultas a proveedores, sesiones y logos de los medios."""

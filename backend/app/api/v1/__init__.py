@@ -15,6 +15,7 @@ from app.api.v1.deliveries import router as deliveries_router
 from app.api.v1.delivery_schedules import router as delivery_schedules_router
 from app.api.v1.entities import router as entities_router
 from app.api.v1.health import router as health_router
+from app.api.v1.logos import router as logos_router
 from app.api.v1.regions import router as regions_router
 from app.api.v1.relationships import router as relationships_router
 from app.api.v1.reports import router as reports_router
@@ -36,6 +37,8 @@ api_router.include_router(searches_router)
 api_router.include_router(sources_router)
 api_router.include_router(categories_router, dependencies=_CHANGES_BY_SUPERUSER)
 api_router.include_router(articles_router)
+# Logo de cada medio junto a sus notas (ADR-0128): cualquier persona con sesión.
+api_router.include_router(logos_router)
 api_router.include_router(reports_router)
 # Antes que cases_router: "/cases/map" no debe leerse como "/cases/{id}".
 api_router.include_router(case_graph_router)
@@ -91,6 +94,13 @@ OPENAPI_TAGS = [
         ),
     },
     {"name": "notas", "description": "Detalle de una nota. Nunca el texto completo (§8)."},
+    {
+        "name": "logos",
+        "description": (
+            "Logo (favicon) del medio de cada nota, buscado en el sitio del propio medio y "
+            "guardado en caché; 404 si no tiene uno que sirva (ADR-0128)."
+        ),
+    },
     {
         "name": "casos",
         "description": (

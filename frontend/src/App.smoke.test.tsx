@@ -326,14 +326,29 @@ describe('flujo principal (H1, Centro de mando)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('globo').dataset.notas).toBe(String(relevant.length));
     });
-    // Las dos de puntaje 0 las descartó la IA (leyó solo el título): no salen,
-    // pero un botón las muestra con su marca y se vuelven a ocultar (ADR-0117).
+    // Las dos de puntaje 0 las descartó la IA (leyó solo el título): no salen
+    // en el resumen. «Todas · N» enseña cada nota con su marca y su medio
+    // (Benji, 12/12/2026); «Ver en el globo» enciende las descartadas y el
+    // expediente deja «Ocultar…» para quitarlas (ADR-0117).
     expect(within(dossier).queryByText(/no tratar del tema/)).toBeNull();
     const discarded = articles.items.filter((a) =>
       a.concepts.every((c) => !c.is_relevant && c.relevance_score < 0.3),
     );
     expect(discarded).toHaveLength(2);
-    fireEvent.click(within(dossier).getByRole('button', { name: 'Ver las 2 descartadas' }));
+    expect(within(dossier).queryByRole('button', { name: /descartadas/ })).toBeNull();
+    fireEvent.click(
+      within(dossier).getByRole('button', { name: `Todas · ${String(articles.items.length)}` }),
+    );
+    const allNotes = screen.getByRole('dialog', { name: 'Todas las notas' });
+    const allList = within(allNotes).getByRole('list', { name: 'Notas' });
+    expect(within(allList).getAllByRole('listitem')).toHaveLength(articles.items.length);
+    expect(within(allList).getAllByText('Descartada')).toHaveLength(discarded.length);
+    const [firstDiscarded] = discarded;
+    if (!firstDiscarded) throw new Error('Debería haber descartadas.');
+    fireEvent.click(
+      within(allList).getByRole('button', { name: `Ver en el globo: ${firstDiscarded.title}` }),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Todas las notas' })).toBeNull();
     expect(within(list).getAllByRole('listitem')).toHaveLength(relevant.length + discarded.length);
     expect(within(list).getAllByText('Descartada')).toHaveLength(discarded.length);
     await waitFor(() => {

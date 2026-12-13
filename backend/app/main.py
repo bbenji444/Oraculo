@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.adapters.cache.redis_logo_cache import RedisLogoCache
 from app.adapters.cache.redis_sessions import (
     RedisLoginLimiter,
     RedisLoginTicketStore,
@@ -35,6 +36,7 @@ from app.adapters.llm.factory import (
     build_term_suggester,
     llm_info,
 )
+from app.adapters.logos.site_logo_fetcher import SiteLogoFetcher
 from app.adapters.persistence.access_repository import PostgresAccessStore
 from app.adapters.persistence.access_scope import create_api_engine
 from app.adapters.persistence.audit_trail_repository import PostgresAuditTrail
@@ -74,6 +76,7 @@ from app.application.use_cases.entities import QueueExtraction
 from app.application.use_cases.login import PasswordLogin
 from app.application.use_cases.plan_search import PlanSearch
 from app.application.use_cases.reports import BuildReport, ExportSearch, LLMPrices
+from app.application.use_cases.source_logo import GetSourceLogo
 from app.application.use_cases.suggest_terms import SuggestConceptTerms
 from app.core.config import APP_VERSION, Settings, get_settings
 from app.core.logging import configure_logging
@@ -250,6 +253,34 @@ def _wire_access(app: FastAPI, settings: Settings, engine: AsyncEngine, redis: R
         )
 
 
+def _wire_source_logo(app: FastAPI, redis: Redis) -> SiteLogoFetcher:
+    """Logo de cada medio, buscado en su propio sitio y guardado en Redis (ADR-0128).
+
+    Args:
+        app: Aplicación (deja el caso de uso en ``app.state.source_logo``).
+        redis: Cliente de Redis compartido.
+
+    Returns:
+        El buscador, para cerrarlo al apagar.
+    """
+    fetcher = SiteLogoFetcher()
+    app.state.source_logo = GetSourceLogo(fetcher, RedisLogoCache(redis))
+    return fetcher
+
+
+async def _close_http_clients(
+    summarizer: SummarizerSetup | None,
+    suggester: TermSuggesterSetup | None,
+    logo_fetcher: SiteLogoFetcher,
+) -> None:
+    """Cierra al apagar las conexiones HTTP de la IA y del buscador de logos."""
+    if summarizer:
+        await summarizer.summarizer.aclose()
+    if suggester:
+        await suggester.suggester.aclose()
+    await logo_fetcher.aclose()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Crea la aplicación FastAPI.
 
@@ -346,13 +377,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         suggester = _wire_term_suggester(app, settings)
         _wire_deliveries(app, settings, engine)
         _wire_access(app, settings, engine, redis_client)
+        logo_fetcher = _wire_source_logo(app, redis_client)
         try:
             yield
         finally:
-            if summarizer:
-                await summarizer.summarizer.aclose()
-            if suggester:
-                await suggester.suggester.aclose()
+            await _close_http_clients(summarizer, suggester, logo_fetcher)
             await redis_client.aclose()
             await engine.dispose()
 

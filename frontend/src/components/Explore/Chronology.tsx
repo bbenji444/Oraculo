@@ -53,6 +53,7 @@ import { CategoryTag } from './CategoryTag';
 import { categoryColor } from './categoryColor';
 import { eventDateNote } from './format';
 import { PlatformMark } from './PlatformMark';
+import { SourceLogo } from './SourceLogo';
 import { isNewsPlatform, outletName, platformInfo, platformOf } from './platforms';
 import { standingNote } from './relevance';
 import { StandingBadge } from './StandingNote';
@@ -294,8 +295,12 @@ function Entry({ item, selected, selectedRef, onSelect, showDay = false }: Entry
                 {shortDay(item.at)} {HOUR.format(new Date(item.at))}
               </span>
             )}
-            <PlatformMark platform={platform} />
-            {outlet && <span className="max-w-[12rem] truncate text-sky-200/90">{outlet}</span>}
+            {/* El logo y el nombre del medio juntos, como una sola etiqueta. */}
+            <span className="flex min-w-0 shrink-0 items-center gap-1">
+              <SourceLogo article={article} />
+              <PlatformMark platform={platform} />
+              {outlet && <span className="max-w-[12rem] truncate text-sky-200/90">{outlet}</span>}
+            </span>
             {standing && <StandingBadge note={standing} title={standing.reason ?? standing.hint} />}
             {located ? (
               place && <span className="max-w-[11rem] truncate">⌖ {place}</span>
@@ -332,11 +337,12 @@ function Entry({ item, selected, selectedRef, onSelect, showDay = false }: Entry
             </p>
             <ul className="mt-1 space-y-1">
               {item.notes.map((note) => (
-                <li key={note.article_id} className="flex items-baseline gap-1.5">
-                  <span className="w-8 shrink-0 tabular-nums text-[10px] text-slate-500">
+                <li key={note.article_id} className="flex items-start gap-1.5">
+                  <span className="mt-px w-8 shrink-0 tabular-nums text-[10px] text-slate-500">
                     {note.published_at ? HOUR.format(new Date(note.published_at)) : '—'}
                   </span>
                   <span className="min-w-0">
+                    <SourceLogo article={note} className="mr-1 -mt-0.5" />
                     <PlatformMark platform={platformOf(note)} />{' '}
                     <ExternalLink
                       href={note.url}

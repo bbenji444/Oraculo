@@ -9,6 +9,7 @@
  */
 import { useCaseArticles, useRemoveCaseArticle } from '../../hooks/useCases';
 import { formatDay, PRECISION_LABEL } from '../Explore/format';
+import { SourceLogo } from '../Explore/SourceLogo';
 import { ExternalLink } from '../ExternalLink';
 import { HudButton } from '../ui/HudButton';
 import { Icon } from '../ui/Icon';
@@ -56,7 +57,8 @@ export function CaseArticles({ caseId, articleCount, canEdit }: CaseArticlesProp
             <li key={article.article_id} className="hud-row flex-wrap cursor-default items-start">
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-slate-100">{article.title}</p>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-400">
+                  <SourceLogo article={article} size="sm" />
                   {article.source_name ?? article.source_domain ?? 'Medio sin nombre'}
                   {article.published_at && ` · ${formatDay(article.published_at)}`}
                   {' · '}

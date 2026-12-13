@@ -7,7 +7,7 @@
  * elegirla en el globo (store). Si la elegida está dentro de la historia, la
  * historia se abre sola para que se vea.
  *
- * Cada renglón lleva la marca de su plataforma si no es de un medio («f
+ * Cada renglón lleva el logo de su medio (`SourceLogo`, ADR-0128), la marca de su plataforma si no es de un medio («f
  * Facebook», ADR-0117) y, si no es relevante del todo, su marca («Por
  * confirmar», «Cercana») con su razón en letra chica.
  *
@@ -19,6 +19,7 @@ import type { Article } from '../../services/searches';
 import { CategoryTag } from './CategoryTag';
 import { formatDay, isCoarse, PRECISION_LABEL } from './format';
 import { PlatformMark } from './PlatformMark';
+import { SourceLogo } from './SourceLogo';
 import { isNewsPlatform, outletName, platformOf } from './platforms';
 import { standingNote } from './relevance';
 import { StandingBadge, StandingReason } from './StandingNote';
@@ -106,6 +107,7 @@ function ArticleRow({
         </span>
         {dense ? (
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10.5px] text-slate-400">
+            <SourceLogo article={article} />
             <PlatformMark platform={platform} />
             <span className="min-w-0 shrink truncate">
               {meta}
@@ -118,6 +120,7 @@ function ArticleRow({
           </span>
         ) : (
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-400">
+            <SourceLogo article={article} />
             <PlatformMark platform={platform} />
             <span className="min-w-0 truncate">
               {meta}

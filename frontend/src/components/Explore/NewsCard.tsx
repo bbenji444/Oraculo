@@ -24,6 +24,7 @@ import {
   PRECISION_LABEL,
 } from './format';
 import { PlatformMark } from './PlatformMark';
+import { SourceLogo } from './SourceLogo';
 import { isNewsPlatform, originalLinkLabel, outletName, platformOf } from './platforms';
 import { standingNote } from './relevance';
 import { StandingBadge, StandingReason } from './StandingNote';
@@ -62,6 +63,7 @@ export function NewsCard({ article, colors, onClose }: NewsCardProps) {
         )}
       </div>
       <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+        <SourceLogo article={article} size="sm" />
         <PlatformMark platform={platform} size="card" />
         <span>{[outlet, when].filter(Boolean).join(' · ')}</span>
       </p>
