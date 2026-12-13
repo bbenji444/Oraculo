@@ -35,7 +35,13 @@ nfpr=1, time_period=last_week; 200):
   verificación no se intenta pasar: el resultado **se queda con su link de
   Google**, que en el navegador del analista sí abre, y ya no se le piden
   a Google los demás links de esa página. El juez lo lee con título y
-  fragmento (la extracción no descarga links de Google).
+  fragmento (la extracción no descarga links de Google). Después, con
+  calma, la tarea del reloj ``ResolveGoogleLinks`` vuelve a preguntar por
+  esos links y, si Google ya redirige, guarda el link real y el texto
+  (ADR-0129).
+- Medido el 13/12/2026: ``google.com/goto`` responde 301 a
+  ``www.google.com/goto`` (misma consulta) y ese, 302 al artículo. Ese salto
+  dentro de Google se sigue (``google_goto.py``, ``MAX_GOOGLE_HOPS``).
 - ``date`` viene a veces y en texto («hace 15 horas», «hace 5 días»):
   lo convierte ``parse_result_date``; sin fecha queda ``None``.
 - Los títulos largos vienen cortados con « ...»: se quitan los puntos y la
@@ -69,10 +75,8 @@ import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from urllib.parse import parse_qs, parse_qsl, urljoin, urlsplit, urlunsplit
 
-import httpx2
-
+from app.adapters.providers.google_goto import GoogleGotoResolver
 from app.adapters.providers.http import ProviderHttpClient
 from app.adapters.providers.searchapi import (
     CREDITS_PER_PAGE,
@@ -90,6 +94,7 @@ from app.domain.errors import (
     ProviderNotConfiguredError,
     ProviderResponseError,
 )
+from app.domain.google_links import LinkCheck, direct_target
 from app.domain.platforms import LABEL_SEPARATOR, is_google_redirect
 from app.domain.queries import PlannedQuery, Provider
 from app.domain.result_dates import parse_result_date
@@ -102,13 +107,6 @@ NO_AUTOCORRECT = "1"
 # Una página = 10 resultados = 1 crédito. Por defecto solo la primera: a la
 # cuenta le quedaban 47 créditos de prueba que no se renuevan (18/11/2026).
 DEFAULT_MAX_PAGES = 1
-# Resolver un link google.com/goto es leer un 302 de Google: tarda
-# milisegundos. 5 s bastan y una redirección lenta no frena la búsqueda.
-GOTO_TIMEOUT_SECONDS = 5.0
-# Un intento: si Google no responde, la nota se descarta (no vale la espera).
-GOTO_MAX_ATTEMPTS = 1
-# Hasta 10 links por página; 4 a la vez para no parecer un ataque a Google.
-GOTO_MAX_CONCURRENCY = 4
 # Respuestas de SearchApi que significan «sin créditos». La documentación
 # (https://www.searchapi.io/docs/account-api, 18/11/2026) solo dice que con 0
 # búsquedas restantes «searches are rejected», sin el código: 402 (Payment
@@ -132,14 +130,6 @@ SECTIONS = (
 _HEAVY_FIELDS = frozenset({"favicon", "thumbnail", "image", "images"})
 # Marcas de título cortado que pone Google («... de ...», «… de …»).
 _TRUNCATION_MARKS = ("...", "…")
-_GOOGLE_DOMAIN = "google.com"
-# google.com/goto?url=<token> es una redirección que hay que pedir;
-# google.com/url?q=<destino> ya trae el destino en el propio link.
-_GOTO_PATH = "/goto"
-_URL_PATH = "/url"
-_URL_TARGET_PARAMS = ("q", "url")
-_REDIRECTS = range(300, 400)
-_WEB_SCHEMES = frozenset({"http", "https"})
 _X_LABEL = "X"
 # Entre el código y el cuerpo en los mensajes de ``ProviderHttpClient``.
 _HTTP_DETAIL_SEPARATOR = "): "
@@ -340,44 +330,6 @@ def parse_page(body: str) -> WebPage:
     return WebPage(tuple(hits), discarded, has_next)
 
 
-def _is_google(host: str) -> bool:
-    return host == _GOOGLE_DOMAIN or host.endswith(f".{_GOOGLE_DOMAIN}")
-
-
-def _usable(url: str | None) -> str | None:
-    """El link si lleva a un sitio real (http(s) y no de Google); si no, ``None``."""
-    if not url:
-        return None
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    if parts.scheme not in _WEB_SCHEMES or not host or _is_google(host):
-        return None
-    return url
-
-
-def _direct(url: str) -> str | None:
-    """Resuelve sin red un link: el de un sitio o el destino de ``google.com/url?q=``.
-
-    Args:
-        url: Link de un resultado o ``Location`` de una redirección.
-
-    Returns:
-        El link usable, o ``None`` si no lleva a un sitio real (otra página de
-        Google, incluida otra redirección ``goto``, que ya no se sigue).
-
-    Raises:
-        ValueError: Si el link está mal formado (``resolve`` lo atrapa).
-    """
-    parts = urlsplit(url)
-    host = (parts.hostname or "").lower()
-    if not _is_google(host):
-        return _usable(url)
-    if parts.path == _URL_PATH:
-        query = parse_qs(parts.query)
-        return next((_usable(query[k][0]) for k in _URL_TARGET_PARAMS if k in query), None)
-    return None
-
-
 class SearchApiWebProvider:
     """``NewsProviderPort`` para la búsqueda web de Google por SearchApi."""
 
@@ -394,13 +346,14 @@ class SearchApiWebProvider:
             http: Cliente de SearchApi con la llave en sus encabezados, o
                 ``None`` si no hay llave.
             resolver: Cliente **sin llave** y sin seguir redirecciones, para
-                leer a dónde llevan los links ``google.com/goto``. Sin él,
-                esos resultados se descartan.
+                leer a dónde llevan los links ``google.com/goto``
+                (``google_goto.build_goto_http``). Sin él, esos resultados se
+                quedan con su link de Google.
             max_pages: Páginas máximas por consulta (``SEARCHAPI_WEB_MAX_PAGES``).
             now: Reloj para las fechas relativas («hace 5 días»).
         """
         self._http = http
-        self._resolver = resolver
+        self._goto = GoogleGotoResolver(resolver) if resolver is not None else None
         self._max_pages = max(1, max_pages)
         self._now = now
 
@@ -457,9 +410,9 @@ class SearchApiWebProvider:
             página de Google (la nota se descarta).
         """
         try:
-            parts = urlsplit(link)
-            if not (_is_google((parts.hostname or "").lower()) and parts.path == _GOTO_PATH):
-                return _direct(link)
+            # ``is_google_redirect`` no lanza; ``direct_target`` sí con un link mal formado.
+            if not is_google_redirect(link):
+                return direct_target(link)
         except ValueError:
             return None
         target = await self._follow(link) if ask_google else None
@@ -467,6 +420,9 @@ class SearchApiWebProvider:
 
     async def _follow(self, link: str) -> str | None:
         """Le pregunta a Google a dónde lleva un ``google.com/goto``, sin seguirlo.
+
+        Sigue los saltos dentro de Google (``google.com`` → ``www.google.com``,
+        medido el 13/12/2026) con ``GoogleGotoResolver``.
 
         Args:
             link: El ``google.com/goto`` (ya revisado que está bien formado).
@@ -476,27 +432,10 @@ class SearchApiWebProvider:
             página de verificación, otra página de Google, un error o un
             ``Location`` mal formado) o no hay con qué preguntar.
         """
-        if self._resolver is None:
+        if self._goto is None:
             return None
-        try:
-            parts = urlsplit(link)
-            # La consulta del link va como parámetros: httpx2 reemplaza la de la
-            # URL por los que recibe, y sin ``url=<token>`` Google no redirige
-            # (lo atrapó la prueba con la respuesta real).
-            response = await self._resolver.get(
-                urlunsplit((parts.scheme, parts.netloc, parts.path, "", "")),
-                dict(parse_qsl(parts.query, keep_blank_values=True)),
-            )
-            location = response.headers.get("location")
-            if response.status_code not in _REDIRECTS or not location:
-                return None
-            return _direct(urljoin(link, location))
-        except (ProviderError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-            # ``ProviderHttpClient`` traduce la red y los códigos HTTP, pero un
-            # ``Location`` raro puede romper ``urlsplit``/``httpx2`` (ValueError,
-            # InvalidURL) o la descompresión (DecodingError, un HTTPError).
-            logger.info(f"Google web: link sin destino ({type(error).__name__})")
-            return None
+        resolution = await self._goto.resolve(link)
+        return resolution.url if resolution.check is LinkCheck.RESOLVED else None
 
     async def _targets(self, page: WebPage) -> list[str | None]:
         """El link con que se queda cada resultado de la página, en orden.

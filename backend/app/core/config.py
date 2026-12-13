@@ -161,6 +161,27 @@ _DEFAULT_BROWSERWORK_POLL_SECONDS = 3.0
 # - Confianza mínima de la ubicación principal (§11).
 _DEFAULT_GEO_MIN_CONFIDENCE = 0.6
 
+# Links google.com/goto que se quedaron sin resolver (ADR-0129), con calma:
+# - Una tanda cada 10 minutos: 98 links en la VM (13/12/2026) se revisan en
+#   unas horas sin ser una ráfaga para Google.
+_DEFAULT_GOOGLE_LINKS_INTERVAL_MINUTES = 10
+# - 5 por tanda: con 20 s entre peticiones, ~1.5 minutos de uno de los dos
+#   procesos del worker; una búsqueda del analista no se queda esperando.
+_DEFAULT_GOOGLE_LINKS_BATCH_SIZE = 5
+# - 20 s entre peticiones: pedirlas seguidas es lo que disparó la verificación
+#   de Google al buscar (18/11/2026: 4 a la vez, 8 de 10 bloqueadas).
+_DEFAULT_GOOGLE_LINKS_PAUSE_SECONDS = 20.0
+# - 6 intentos fallidos con espera que se duplica desde 1 h (1, 2, 4, 8 y
+#   16 h): poco más de un día de intentos por link.
+_DEFAULT_GOOGLE_LINKS_MAX_ATTEMPTS = 6
+# Tope de lo que se puede configurar: más ya sería insistir contra Google (y la
+# columna link_check_attempts es smallint).
+_MAX_GOOGLE_LINKS_ATTEMPTS = 100
+_DEFAULT_GOOGLE_LINKS_RETRY_BASE_MINUTES = 60
+# - 30 días: los links del 09/12 seguían sirviendo el 13/12, pero Google no
+#   documenta cuánto duran (ADR-0115, # VERIFICAR); más viejos ya no se piden.
+_DEFAULT_GOOGLE_LINKS_MAX_AGE_DAYS = 30
+
 # Versión de la API que se reporta en /health y en OpenAPI. Sube con cada fase
 # (CLAUDE.md §4.3: tag v0.<N>.0 al cerrar la fase N).
 APP_VERSION = "0.7.0"
@@ -320,6 +341,21 @@ class Settings(BaseSettings):
     llm_concurrency: int = Field(default=_DEFAULT_LLM_CONCURRENCY, ge=1)
     llm_max_articles_per_search: int = Field(default=_DEFAULT_LLM_MAX_ARTICLES, ge=1)
     geo_min_confidence: float = Field(default=_DEFAULT_GEO_MIN_CONFIDENCE, ge=0, le=1)
+
+    # --- Links de Google sin resolver (ADR-0129) ---
+    # La tarea del reloj vuelve a preguntarle a Google, despacio, por las notas
+    # que se quedaron con su link google.com/goto. Sin IA y sin créditos.
+    google_links_enabled: bool = True
+    google_links_interval_minutes: int = Field(default=_DEFAULT_GOOGLE_LINKS_INTERVAL_MINUTES, ge=1)
+    google_links_batch_size: int = Field(default=_DEFAULT_GOOGLE_LINKS_BATCH_SIZE, ge=1)
+    google_links_pause_seconds: float = Field(default=_DEFAULT_GOOGLE_LINKS_PAUSE_SECONDS, ge=0)
+    google_links_max_attempts: int = Field(
+        default=_DEFAULT_GOOGLE_LINKS_MAX_ATTEMPTS, ge=1, le=_MAX_GOOGLE_LINKS_ATTEMPTS
+    )
+    google_links_retry_base_minutes: int = Field(
+        default=_DEFAULT_GOOGLE_LINKS_RETRY_BASE_MINUTES, ge=1
+    )
+    google_links_max_age_days: int = Field(default=_DEFAULT_GOOGLE_LINKS_MAX_AGE_DAYS, ge=1)
 
     # --- Monitor automático FGR (F12.8, ADR-0031) ---
     # Una búsqueda nacional por corrida, a las 07:00, 15:00 y 23:00 de la CDMX
