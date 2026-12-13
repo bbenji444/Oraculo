@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Article, Platform } from '../../services/searches';
+import { useExplorerStore } from '../../store/explorer';
 import { useTimelineStore } from '../../store/timeline';
 import { Chronology } from './Chronology';
 
@@ -36,6 +37,7 @@ const POST = note(2, null, 'instagram', 'Filtran datos de millones de usuarios')
 
 beforeEach(() => {
   useTimelineStore.getState().clear();
+  useExplorerStore.getState().selectArticle(null);
 });
 afterEach(cleanup);
 
@@ -68,5 +70,16 @@ describe('Chronology', () => {
 
     expect(screen.getByText(NEWS.title)).toBeTruthy();
     expect(screen.queryByText(POST.title)).toBeNull();
+  });
+
+  it('«sin lugar» solo sale con la nota abierta', () => {
+    // Benji, 13/12/2026: en cada renglón era ruido y se partía en dos.
+    const { rerender } = render(<Chronology articles={[NEWS]} variant="dossier" />);
+    expect(screen.queryByText('sin lugar')).toBeNull();
+
+    useExplorerStore.getState().selectArticle(NEWS.article_id);
+    rerender(<Chronology articles={[NEWS]} variant="dossier" />);
+
+    expect(screen.getByText('sin lugar')).toBeTruthy();
   });
 });

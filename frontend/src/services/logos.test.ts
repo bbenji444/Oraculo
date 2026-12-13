@@ -28,6 +28,19 @@ describe('logoDomain', () => {
     );
   });
 
+  it('un enlace de Google no es el medio: queda la inicial', () => {
+    // Las de la búsqueda web de Google (Kaseya, Tenable…, 13/12/2026).
+    expect(
+      logoDomain({ source_domain: 'google.com', url: 'https://google.com/goto?url=CAES' }),
+    ).toBeNull();
+    expect(
+      logoDomain({ source_domain: null, url: 'https://news.google.com/rss/articles/CBMi' }),
+    ).toBeNull();
+    expect(
+      logoDomain({ source_domain: 'socprime.com', url: 'https://news.google.com/rss/articles/x' }),
+    ).toBe('socprime.com');
+  });
+
   it('sin dominio ni URL válida no hay sitio', () => {
     expect(logoDomain({ source_domain: null, url: 'no es url' })).toBeNull();
   });

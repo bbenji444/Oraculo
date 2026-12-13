@@ -302,16 +302,18 @@ function Entry({ item, selected, selectedRef, onSelect, showDay = false }: Entry
               {outlet && <span className="max-w-[12rem] truncate text-sky-200/90">{outlet}</span>}
             </span>
             {standing && <StandingBadge note={standing} title={standing.reason ?? standing.hint} />}
-            {located ? (
-              place && <span className="max-w-[11rem] truncate">⌖ {place}</span>
-            ) : (
-              <span
-                className="rounded border border-white/10 px-1 text-slate-500"
-                title="La nota no dice dónde pasó: su ficha se abre sin volar el globo"
-              >
-                sin lugar
-              </span>
-            )}
+            {/* «sin lugar» solo con la nota abierta: en cada renglón era ruido
+                y se partía en dos (Benji, 13/12/2026). */}
+            {located
+              ? place && <span className="max-w-[11rem] truncate">⌖ {place}</span>
+              : selected && (
+                  <span
+                    className="rounded border border-white/10 px-1 text-slate-500"
+                    title="La nota no dice dónde pasó: su ficha se abre sin volar el globo"
+                  >
+                    sin lugar
+                  </span>
+                )}
             <CategoryTag article={article} />
             {others > 0 && (
               <span className="shrink-0 whitespace-nowrap rounded-full border border-sky-400/30 bg-sky-400/10 px-1.5 text-sky-200">
