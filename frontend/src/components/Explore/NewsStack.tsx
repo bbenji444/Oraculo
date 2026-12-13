@@ -38,7 +38,9 @@ export function NewsStack({
   return (
     <section
       aria-label="Notas en este lugar"
-      className={fill ? 'space-y-2 text-sm' : 'float-glass w-80 space-y-2 p-3 text-sm'}
+      className={
+        fill ? 'space-y-2 text-sm' : 'float-glass float-glass--reveal w-80 space-y-2 p-3 text-sm'
+      }
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-sky-200/80">

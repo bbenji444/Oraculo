@@ -157,14 +157,14 @@ export function MandoPanels({
 
       {phone && !dossierShown && <PhoneGlobeMenu />}
 
-      <div className="pointer-events-none absolute left-4 top-4 hidden flex-col items-start gap-2 sm:flex">
-        <div className="pointer-events-auto flex gap-2">
+      {/* En columna y del mismo ancho (Benji, 12/12/2026: «que no abarque
+          tanto espacio»). */}
+      <div className="globo-controles pointer-events-none absolute left-4 top-4 hidden w-max flex-col items-stretch gap-1.5 sm:flex *:pointer-events-auto">
+        <div className="flex flex-col items-stretch *:justify-start">
           <MyCasesToggle />
-          <GlobeControls />
         </div>
-        <div className="pointer-events-auto">
-          <PrecisionLegend />
-        </div>
+        <GlobeControls column />
+        <PrecisionLegend compact />
       </div>
     </>
   );

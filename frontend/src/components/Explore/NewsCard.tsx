@@ -115,7 +115,8 @@ export function NewsCard({ article, colors, onClose }: NewsCardProps) {
       )}
       {article.summary && (
         <div>
-          <p className="hud-kicker text-[9.5px]">Resumen automático</p>
+          {/* Solo «Resumen»: la ficha no dice cómo se hizo (ADR-0127). */}
+          <p className="hud-kicker text-[9.5px]">Resumen</p>
           <p className="mt-1.5 leading-relaxed text-slate-200">{article.summary}</p>
         </div>
       )}

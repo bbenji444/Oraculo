@@ -1409,7 +1409,7 @@ export function ExploreGlobe({
       {tooltip?.label && !stack && (
         <div
           role="tooltip"
-          className="float-glass pointer-events-none absolute z-40 [animation:none] max-w-xs -translate-x-1/2 -translate-y-[calc(100%+14px)] px-3 py-1.5 text-sm"
+          className="float-glass float-glass--tip pointer-events-none absolute z-40 max-w-xs -translate-x-1/2 -translate-y-[calc(100%+14px)] px-3 py-1.5 text-sm"
           style={{ left: tooltip.x, top: tooltip.y }}
         >
           <span className="font-medium text-slate-100">{tooltip.label}</span>
@@ -1468,7 +1468,8 @@ export function ExploreGlobe({
               width: cardWidth,
             }}
           >
-            <div className="float-glass p-4">
+            {/* La llave vuelve a lucir la entrada al pasar de una nota a otra. */}
+            <div key={selected.article_id} className="float-glass float-glass--reveal p-4">
               <NewsCard
                 article={selected}
                 colors={colors}
@@ -1489,7 +1490,12 @@ export function ExploreGlobe({
             width: cardWidth,
           }}
         >
-          <div role="dialog" aria-label="Nota sin lugar en el mapa" className="float-glass p-4">
+          <div
+            key={selected.article_id}
+            role="dialog"
+            aria-label="Nota sin lugar en el mapa"
+            className="float-glass float-glass--reveal p-4"
+          >
             <p className="mb-2 font-display text-[9.5px] tracking-[0.22em] text-sky-300 uppercase">
               Sin lugar en el mapa · la nota no dice dónde pasó
             </p>
