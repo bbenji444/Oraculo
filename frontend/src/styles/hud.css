@@ -2047,3 +2047,64 @@ a.hud-status-chip:focus-visible {
 .hud-status-chip[data-state='checking'] .hud-dot {
   box-shadow: none;
 }
+
+/* --- Logo del medio (SourceLogo, ADR-0128) ----------------------------------- */
+
+/* Un cuadrito del mismo tamaño en todos lados (Benji, 12/12/2026: «aunque sea
+   en chiquito, pero que se vea bien y ordenado»). Debajo, la inicial del medio
+   en un vidrio de su color; encima, al llegar, el logo sobre un fondo claro:
+   muchos logos son negros y sobre la consola no se verían. */
+.source-logo {
+  --logo-size: 14px;
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  place-items: center;
+  overflow: hidden;
+  border-radius: calc(var(--logo-size) * 0.28);
+  background: hsl(var(--logo-hue, 195) 70% 50% / 0.18);
+  box-shadow: inset 0 0 0 1px hsl(var(--logo-hue, 195) 80% 70% / 0.45);
+  color: hsl(var(--logo-hue, 195) 85% 82%);
+  font: 700 calc(var(--logo-size) * 0.56) / 1 var(--font-display);
+  vertical-align: middle;
+  user-select: none;
+}
+.source-logo[data-size='sm'] {
+  --logo-size: 18px;
+}
+.source-logo[data-size='md'] {
+  --logo-size: 24px;
+}
+.source-logo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 1px;
+  background: #f8fafc;
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.35s var(--hud-ease),
+    transform 0.45s var(--hud-ease);
+}
+.source-logo[data-size='md'] img {
+  padding: 2px;
+}
+.source-logo[data-loaded] {
+  box-shadow:
+    0 0 0 1px rgb(0 210 255 / 0.28),
+    0 0 8px -2px rgb(0 210 255 / 0.55);
+}
+.source-logo[data-loaded] img {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .source-logo img {
+    transition: none;
+  }
+}

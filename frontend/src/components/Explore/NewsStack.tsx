@@ -14,6 +14,7 @@
  */
 import type { Article } from '../../services/searches';
 import { formatDay } from './format';
+import { SourceLogo } from './SourceLogo';
 import { Icon } from '../ui/Icon';
 
 interface NewsStackProps {
@@ -75,12 +76,15 @@ export function NewsStack({
                       (concept && colors.get(concept.concept_id)) ?? 'rgb(56 189 248)',
                   }}
                 />
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 leading-snug text-slate-100">{article.title}</span>
-                  <span className="block truncate text-[11px] text-slate-400">
-                    {article.source_name ?? article.source_domain ?? 'Medio sin nombre'}
-                    {article.published_at && ` · ${formatDay(article.published_at)}`}
-                    {article.primary_location?.place && ` · ${article.primary_location.place}`}
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-slate-400">
+                    <SourceLogo article={article} />
+                    <span className="truncate">
+                      {article.source_name ?? article.source_domain ?? 'Medio sin nombre'}
+                      {article.published_at && ` · ${formatDay(article.published_at)}`}
+                      {article.primary_location?.place && ` · ${article.primary_location.place}`}
+                    </span>
                   </span>
                 </span>
               </button>
