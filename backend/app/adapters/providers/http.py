@@ -13,7 +13,9 @@ Reúne en un solo lugar lo que la especificación §8 pide a cada adaptador:
    **pausa mínima entre peticiones** (GDELT).
 
 Es el único lugar que crea clientes de ``httpx2``: si su API cambiara, el
-impacto queda aquí.
+impacto queda aquí. La excepción es el buscador de logos
+(``app/adapters/logos/site_logo_fetcher.py``, ADR-0128), que revisa cada
+redirección y corta la descarga por tamaño.
 
 No hace: no interpreta el contenido de la respuesta (eso es de cada adaptador)
 y nunca registra la llave de un proveedor.

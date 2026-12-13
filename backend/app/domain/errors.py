@@ -359,3 +359,12 @@ class AccessRuleError(ConflictError):
     """
 
     code = "access_rule"
+
+
+class LogoNotFoundError(NotFoundError):
+    """El medio no tiene un logo que se pueda mostrar, o el dominio no es válido (ADR-0128).
+
+    La pantalla, al recibirlo, pinta la inicial del medio en su lugar.
+    """
+
+    code = "logo_not_found"

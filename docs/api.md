@@ -18,7 +18,7 @@ Guía para usar la API desde la pantalla, desde el sistema mayor o desde la term
 |---|---|---|
 | 401 | Falta la sesión, terminó, o la contraseña, el código o la llave no sirven | `auth_required` |
 | 403 | Tu rol no permite la acción (por ejemplo, un lector que edita un caso), o una petición con cookie sin `Origin` del mismo servidor | `case_forbidden`, `forbidden` |
-| 404 | Lo pedido no existe (o es un caso del que no eres miembro) | `search_not_found`, `article_not_found`, `concept_not_found`, `region_not_found`, `case_not_found` |
+| 404 | Lo pedido no existe (o es un caso del que no eres miembro) | `search_not_found`, `article_not_found`, `concept_not_found`, `region_not_found`, `case_not_found`, `logo_not_found` |
 | 409 | Choca con algo que ya existe, con un tope, con una búsqueda que aún corre o con un caso cerrado | `credit_limit_reached`, `concept_name_taken`, `search_not_finished`, `case_closed`, `username_taken`, `access_rule` |
 | 422 | Parámetros inválidos | `invalid_request`, `query_budget_exceeded`, `invalid_case` |
 | 429 | Demasiados intentos fallidos de entrar desde la misma IP (espera 15 min) | `too_many_attempts` |
@@ -547,6 +547,40 @@ curl -s http://localhost:8080/api/v1/searches/00000000-0000-0000-0000-0000000000
 
 ```json
 { "error": { "code": "search_not_found", "message": "No existe esa búsqueda.", "details": { "id": "00000000-0000-0000-0000-000000000000" } } }
+```
+
+## Logo de un medio (ADR-0128)
+
+`GET /logos/{domain}`: el ícono (favicon) del medio de una nota, para ponerlo en un `<img src>` junto a ella. `domain` es el `source_domain` de la nota; acepta `www.` y mayúsculas. Pide sesión como el resto de la API; basta un usuario normal.
+
+| Respuesta | Cuándo | Encabezados |
+|---|---|---|
+| `200` con la imagen | El medio tiene un ícono que sirve. El tipo (`image/png`, `image/x-icon`, `image/jpeg`, `image/gif` o `image/webp`) sale de los bytes, no de lo que diga el sitio. **Nunca SVG** | `Cache-Control: private, max-age=604800`, `X-Content-Type-Options: nosniff` |
+| `404` `logo_not_found` | Dominio inválido (IP, puerto, `localhost`, `.local`…) o medio sin ícono que sirva; la pantalla pinta la inicial | `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff` |
+
+El servidor busca el ícono **en el sitio del propio medio**, nunca en Google ni en DuckDuckGo:
+
+- baja la portada y lee sus `<link rel="icon">` y `apple-touch-icon`, el más nítido primero;
+- si ninguno sirve, prueba `/favicon.ico`;
+- solo acepta imágenes de hasta 200 KB y nunca pide direcciones de la red interna.
+
+Lo encontrado se guarda en Redis 30 días y «no tiene» 24 h (`logo:v1:<dominio>`), así que cada medio se le pide a su sitio muy pocas veces. Si el sitio está caído o tarda más de 10 s, responde `404`, nunca `500`.
+
+```bash
+curl -s -o logo.png -D - http://localhost:8080/api/v1/logos/www.eluniversal.com.mx
+```
+
+```
+HTTP/1.1 200 OK
+content-type: image/png
+cache-control: private, max-age=604800
+x-content-type-options: nosniff
+```
+
+(Forma; el ejemplo no se ejecutó contra el sitio real.)
+
+```json
+{ "error": { "code": "logo_not_found", "message": "Este medio no tiene un logo que se pueda mostrar.", "details": { "domain": "localhost" } } }
 ```
 
 ## Reporte y datos de una búsqueda
