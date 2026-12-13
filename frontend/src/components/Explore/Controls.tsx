@@ -61,30 +61,53 @@ export function SpinToggle() {
   );
 }
 
-export function GlobeControls() {
+/**
+ * «Girar globo» y día/noche.
+ *
+ * @param column En columna y del mismo ancho, para el Centro de mando (Benji,
+ *   12/12/2026: «en vez de estar así a la derecha uno del otro, que esté
+ *   como en una… columna… que no abarque tanto espacio»).
+ */
+export function GlobeControls({ column = false }: { column?: boolean }) {
   const earth = useExplorerStore((s) => s.earth);
   const setEarth = useExplorerStore((s) => s.setEarth);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      className={
+        column
+          ? 'flex flex-col items-stretch gap-1.5 *:justify-start'
+          : 'flex flex-wrap items-center gap-2'
+      }
+    >
       <SpinToggle />
       <EarthToggle earth={earth} onChange={setEarth} />
     </div>
   );
 }
 
-export function PrecisionLegend() {
+/**
+ * Qué significa cada punto del globo.
+ *
+ * @param compact Textos cortos, para que la columna del Centro de mando no se
+ *   ensanche; el texto completo queda al pasar el mouse.
+ */
+export function PrecisionLegend({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="rounded-xl border border-sky-400/20 bg-[#050d12]/90 px-3 py-2 text-[11px] text-slate-300 shadow-lg shadow-black/40">
-      <p className="flex items-center gap-2">
+    <div
+      className={`rounded-xl border border-sky-400/20 bg-[#050d12]/90 text-slate-300 shadow-lg shadow-black/40 ${
+        compact ? 'px-2.5 py-1.5 text-[10px]' : 'px-3 py-2 text-[11px]'
+      }`}
+    >
+      <p className="flex items-center gap-2" title="Lugar preciso (municipio o localidad)">
         <span aria-hidden="true" className="hud-dot hud-dot--live size-2.5" />
-        Lugar preciso (municipio o localidad)
+        {compact ? 'Lugar preciso' : 'Lugar preciso (municipio o localidad)'}
       </p>
-      <p className="mt-1 flex items-center gap-2">
+      <p className="mt-1 flex items-center gap-2" title="Solo estado o país: centro aproximado">
         <span
           aria-hidden="true"
           className="size-3 rounded-full border-2 border-dashed border-slate-200"
         />
-        Solo estado o país: centro aproximado
+        {compact ? 'Centro aproximado' : 'Solo estado o país: centro aproximado'}
       </p>
     </div>
   );
