@@ -10,9 +10,9 @@
  * hace lo mismo que su «Buscar» (Benji, 11/12/2026). A la derecha, qué falta
  * para lanzar (sin costos: solo los ve un superusuario en la bitácora) y el
  * botón «Iniciar barrido» con aro de carga y onda expansiva.
- * Abajo, las consultas recientes y la última corrida automática para
- * reabrirlas sin volver a buscar, y arriba el reloj de la Ciudad de México con la cuenta
- * regresiva a la próxima corrida automática.
+ * Arriba, «Anteriores» abre en una ventana las corridas y búsquedas recientes
+ * para reabrirlas sin volver a buscar (RecentMissionsDialog), y el reloj de
+ * la Ciudad de México con la cuenta regresiva a la próxima corrida automática.
  *
  * La consola cambia según la consulta:
  * - sin búsqueda (o «Ajustar consulta»): la frase para armar la consulta;
@@ -37,12 +37,11 @@ import { useNow } from '../../hooks/useNow';
 import { useMe } from '../../hooks/useAuth';
 import { useSchedules } from '../../hooks/useDeliveries';
 import { useRegionDetail } from '../../hooks/useRegions';
-import { useSearchHistory } from '../../hooks/useSearches';
-import { isFinished, type Search, subdivisionsOf } from '../../services/searches';
+import { isFinished } from '../../services/searches';
 import { useExplorerStore } from '../../store/explorer';
 import { type MissionSlot, useMandoStore } from '../../store/mando';
 import { useQuickSearchStore } from '../../store/quickSearch';
-import { latestRun, stageProgress } from '../Explore/format';
+import { stageProgress } from '../Explore/format';
 import { RegionPicker } from '../Explore/RegionPicker';
 import { DateRange } from '../Explore/SearchPanel';
 import { SourceSwitches } from '../Explore/SourceSwitches';
@@ -52,6 +51,7 @@ import { useSearchLauncher } from '../Explore/useSearchLauncher';
 import { CancelSearchButton } from './CancelSearchButton';
 import { MissionProgress, StageRail } from './MissionProgress';
 import { TrackPicker } from './TrackPicker';
+import { RecentMissionsButton } from './RecentMissionsDialog';
 import { MANDO_GLASS } from './ui';
 import {
   clockLabel,
@@ -61,9 +61,6 @@ import {
   nextAutomaticRun,
   rangeConnector,
   rangeLabel,
-  recentLabel,
-  recentMissions,
-  runLabel,
   sourcesLabel,
   trackNames,
 } from './mission';
@@ -94,9 +91,7 @@ const SCOPE_BLIPS: readonly (readonly [number, number])[] = [
   [302, 0.5],
 ];
 
-// Búsquedas recientes en la consola (además de la corrida): con más, las
 // fichas ya no caben completas en un renglón.
-const DOCK_RECENTS = 2;
 
 /** Si la tecla llegó mientras se escribe en un campo (no es un atajo). */
 function isTyping(target: EventTarget | null): boolean {
@@ -400,70 +395,6 @@ function LaunchButton({ launcher, general }: { launcher: Launcher; general: Gene
   );
 }
 
-/** Consultas recientes y la última corrida automática, para reabrirlas sin volver a buscar. */
-function RecentMissions() {
-  const history = useSearchHistory();
-  const restoreSearch = useExplorerStore((s) => s.restoreSearch);
-  const items = history.data?.pages.flatMap((page) => page.items) ?? [];
-  const run = latestRun(items);
-  const recents = recentMissions(items, DOCK_RECENTS);
-  if (!run && recents.length === 0) return null;
-  const reopen = (search: Search) => {
-    restoreSearch({
-      searchId: search.search_id,
-      regionId: search.region_id,
-      conceptIds: search.concepts.map((c) => c.id),
-      dateFrom: search.date_from,
-      dateTo: search.date_to,
-      providers: search.providers,
-      subdivisionIds: subdivisionsOf(search),
-    });
-  };
-  return (
-    // Un renglón propio a todo el ancho de la consola: antes compartía lugar
-    // con el costo y las fichas se cortaban (Benji, 28/10/2026: «necesito que
-    // todo aparezca completo»). Si no caben, bajan a otro renglón.
-    <div className="mando-recents-row">
-      <span
-        className="hud-kpi-label shrink-0"
-        title="Abre los resultados guardados de una corrida o de una búsqueda anterior, sin volver a buscar"
-      >
-        Anteriores
-      </span>
-      <div className="mando-recents">
-        {run && (
-          <button
-            type="button"
-            onClick={() => {
-              reopen(run);
-            }}
-            title="Abrir la última corrida del monitor automático"
-            className="mando-recent mando-recent--run"
-            style={{ '--i': 0 } as CSSProperties}
-          >
-            <span aria-hidden="true" className="hud-dot hud-dot--live" />
-            <span>{runLabel(run)}</span>
-          </button>
-        )}
-        {recents.map((search, index) => (
-          <button
-            key={search.search_id}
-            type="button"
-            onClick={() => {
-              reopen(search);
-            }}
-            title={`Reabrir: ${search.concepts.map((c) => c.name).join(', ')} · ${search.region_name}`}
-            className="mando-recent"
-            style={{ '--i': index + 1 } as CSSProperties}
-          >
-            <span>{recentLabel(search)}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
  * Radar grande a la izquierda de la consola (Benji, 28/10/2026: «si quieres lo
  * del radar, hazlo en grande hasta la izquierda»). Es un adorno con estado:
@@ -742,6 +673,9 @@ export function MissionDock({ active }: MissionDockProps) {
           <span className="mando-console-clock ml-auto">
             <MissionClock />
           </span>
+          {/* Las anteriores van en una ventana y no en un renglón al pie: la
+              consola queda más chaparrita (Benji, 12/12/2026). */}
+          <RecentMissionsButton />
           {editing && (
             <button
               type="button"
@@ -787,11 +721,6 @@ export function MissionDock({ active }: MissionDockProps) {
             <LaunchNote launcher={launcher} general={general} />
             <LaunchButton launcher={launcher} general={general} />
           </div>
-        </div>
-        {/* En celular las consultas anteriores van en una tira deslizable
-            (Benji, 11/11/2026: «no veo mis búsquedas anteriores»). */}
-        <div className="mando-console-foot">
-          <RecentMissions />
         </div>
       </section>
     </>
