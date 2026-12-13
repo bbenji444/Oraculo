@@ -119,7 +119,21 @@ def _matches(host: str, domain: str) -> bool:
     return host == domain or host.endswith(f".{domain}")
 
 
-def _is_google(host: str) -> bool:
+def is_google_host(host: str) -> bool:
+    """Dice si un host es de Google (``google.com`` o un subdominio suyo).
+
+    Args:
+        host: Host en minúsculas («www.google.com», «news.google.com»).
+
+    Returns:
+        ``True`` si es ``google.com`` o termina en ``.google.com``.
+
+    Example:
+        >>> is_google_host("www.google.com")
+        True
+        >>> is_google_host("notgoogle.com")
+        False
+    """
     return _matches(host, _GOOGLE_DOMAIN)
 
 
@@ -147,7 +161,7 @@ def is_google_redirect(url: str) -> bool:
         parts = urlsplit(url.strip())
     except ValueError:
         return False
-    return _is_google((parts.hostname or "").lower()) and parts.path == _GOTO_PATH
+    return is_google_host((parts.hostname or "").lower()) and parts.path == _GOTO_PATH
 
 
 def social_platform(domain: str | None) -> Platform | None:
@@ -204,7 +218,7 @@ def platform_of(
         >>> platform_of("quintafuerza.mx", "https://quintafuerza.mx/n", ["searchapi_web"])
         <Platform.WEB: 'web'>
     """
-    domains = [d for d in (source_domain, domain_of(url)) if d and not _is_google(d.lower())]
+    domains = [d for d in (source_domain, domain_of(url)) if d and not is_google_host(d.lower())]
     for domain in domains:
         found = social_platform(domain)
         if found is not None:

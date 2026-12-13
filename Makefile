@@ -32,7 +32,7 @@ COVERAGE_MIN := 85
         geo-terms geo-basemap geo-places db-shell db-dump seed probar-proveedor gdelt-diagnostico ingesta \
         ingesta-historial ngramas-muestra buscar reubicar geo-earth extraer-entidades reparar-texto \
         limpiar-duplicados agrupar-historias comparar-fuentes clasificar retirar-conceptos \
-        corrida-fgr instalar-servicio crear-llave acceso revisar-relevancia
+        corrida-fgr instalar-servicio crear-llave acceso revisar-relevancia resolver-enlaces
 
 help: ## Muestra esta ayuda
 	@echo "Uso (desde PowerShell, en la carpeta del proyecto): wsl make <comando>"
@@ -144,6 +144,9 @@ reparar-texto: ## Repara el Mojibake de las notas guardadas: sin ARGS solo muest
 
 limpiar-duplicados: ## Quita notas repetidas del índice local: sin ARGS solo muestra 5 ejemplos; ARGS=--aplicar borra (pide "si"; antes make db-dump)
 	$(UV_RUN) python -m app.cli.limpiar_duplicados $(ARGS)
+
+resolver-enlaces: ## Links de Google sin resolver: sin ARGS cuenta y muestra 5 sin guardar; ARGS=--aplicar corre una tanda que guarda (pide "si"; ADR-0129)
+	$(UV_RUN) python -m app.cli.resolver_enlaces $(ARGS)
 
 agrupar-historias: ## Junta en historias las notas guardadas: sin ARGS solo muestra 5 historias; ARGS=--aplicar guarda (pide "si")
 	$(UV_RUN) python -m app.cli.agrupar_historias $(ARGS)

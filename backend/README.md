@@ -11,8 +11,8 @@ API (FastAPI) y worker (Celery) del monitor de noticias. Corre en Ubuntu dentro 
 | `app/application/use_cases/` | Acciones completas (por ejemplo, revisar la salud del sistema). | `domain`, `ports` |
 | `app/adapters/` | Implementaciones de los puertos con tecnología concreta (PostgreSQL, Redis, Celery...). | `application`, `domain` |
 | `app/api/` | `auth.py`: el candado de la API (llave por cookie o Bearer, CSRF, roles; ADR-0042). `v1/`: routers FastAPI delgados y esquemas de entrada y salida. Uso y ejemplos con `curl` en [docs/api.md](../docs/api.md). | `application` |
-| `app/worker/` | App de Celery, su reloj (`beat`), las tareas de ingesta al índice local y la tarea que corre una búsqueda (`search.run`, §9). | `application`, `adapters` |
-| `app/cli/` | Comandos de terminal: probar un proveedor, buscar de punta a punta, diagnóstico de GDELT, ingesta e historial. | `application`, `adapters` |
+| `app/worker/` | App de Celery, su reloj (`beat`), las tareas de ingesta al índice local, la tarea que corre una búsqueda (`search.run`, §9) y la tanda tranquila de links de Google sin resolver (ADR-0129). | `application`, `adapters` |
+| `app/cli/` | Comandos de terminal: probar un proveedor, buscar de punta a punta, diagnóstico de GDELT, ingesta e historial, links de Google sin resolver (`make resolver-enlaces`). | `application`, `adapters` |
 | `app/core/` | Configuración (variables de entorno) y logs JSON. | — |
 | `alembic/` | Migraciones de esquema. | `core` |
 | `tests/unit/` | Pruebas sin red ni base de datos. | — |

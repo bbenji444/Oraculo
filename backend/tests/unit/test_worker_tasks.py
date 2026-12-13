@@ -8,10 +8,12 @@ import pytest
 from celery.schedules import crontab
 
 from app.application.clock import MEXICO_CITY
+from app.application.use_cases.google_links import BatchReport, LinkResult
 from app.application.use_cases.ingest import IngestReport, PurgeReport
 from app.application.use_cases.run_search import SearchReport
 from app.core.config import Settings
 from app.domain.delivery_schedules import DueRun
+from app.domain.google_links import LinkCheck
 from app.domain.schedule import RunWindow
 from app.domain.search import SearchStatus
 from app.worker import tasks
@@ -23,6 +25,7 @@ from app.worker.automatic_jobs import (
 )
 from app.worker.celery_app import (
     AUTOMATIC_RUN_TASK,
+    GOOGLE_LINKS_TASK,
     SCHEDULE_TICK_TASK,
     build_beat_schedule,
     celery_app,
@@ -171,3 +174,45 @@ def test_el_reloj_encola_una_tarea_por_corrida(monkeypatch: pytest.MonkeyPatch) 
 
     assert tasks.schedule_tick() == [RUN.run_key]
     assert sent == [{"run": run_to_payload(RUN)}]
+
+
+# --- Links de Google sin resolver (ADR-0129) ---
+
+
+def test_el_reloj_programa_los_links_de_google_cada_diez_minutos() -> None:
+    links = build_beat_schedule(Settings())["links-de-google"]
+
+    assert (links["task"], links["schedule"]) == (GOOGLE_LINKS_TASK, 600.0)
+    # Una tanda atrasada se descarta: nunca se juntan dos contra Google.
+    assert links["options"] == {"expires": 600}
+    assert GOOGLE_LINKS_TASK in celery_app.tasks
+
+
+def test_los_links_de_google_se_apagan_desde_la_configuracion() -> None:
+    assert "links-de-google" not in build_beat_schedule(Settings(google_links_enabled=False))
+
+
+def test_la_tanda_de_links_devuelve_su_resumen(monkeypatch: pytest.MonkeyPatch) -> None:
+    saved = LinkResult(1, "Nota", "https://google.com/goto?url=a", LinkCheck.RESOLVED, saved=True)
+    blocked = LinkResult(2, "Otra", "https://google.com/goto?url=b", LinkCheck.BLOCKED)
+
+    async def fake_batch(settings: Settings) -> BatchReport:
+        return BatchReport([saved, blocked], stopped_by_google=True)
+
+    monkeypatch.setattr(tasks, "resolve_google_links", fake_batch)
+
+    assert tasks.resolve_google_link_batch() == {
+        "checked": 2,
+        "saved": 1,
+        "collisions": 0,
+        "stopped_by_google": True,
+    }
+
+
+def test_si_la_tanda_de_links_falla_el_worker_sigue(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def failed(settings: Settings) -> None:
+        return None
+
+    monkeypatch.setattr(tasks, "resolve_google_links", failed)
+
+    assert tasks.resolve_google_link_batch() == {"status": "error"}

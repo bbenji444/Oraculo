@@ -9,7 +9,9 @@ El reloj (``beat_schedule``) dispara la ingesta al índice local cada
 ``INGEST_INTERVAL_MINUTES``, la limpieza por retención una vez al día
 (ADR-0013) y, cada minuto, la revisión de los envíos programados de cada
 persona (ADR-0046): cada quien los edita en «Envíos» y el cambio aplica sin
-reiniciar nada. Las tareas están en ``app.worker.tasks``.
+reiniciar nada. Cada ``GOOGLE_LINKS_INTERVAL_MINUTES`` toca una tanda
+tranquila de links de Google sin resolver (ADR-0129). Las tareas están en
+``app.worker.tasks``.
 
 No hace: no contiene lógica de las tareas.
 """
@@ -37,6 +39,9 @@ _SCHEDULE_TICK_SECONDS = 60
 # esperas de 1, 5 y 30 minutos entre intentos.
 DELIVERIES_TASK = "deliveries.send_due"
 _DELIVERIES_EVERY_SECONDS = 60
+# Links google.com/goto que se quedaron sin resolver (ADR-0129): una tanda
+# tranquila cada GOOGLE_LINKS_INTERVAL_MINUTES.
+GOOGLE_LINKS_TASK = "articles.resolve_google_links"
 # Una corrida que no alcanzó a empezar en 2 horas se descarta. La siguiente
 # cubre solo su propio periodo (ADR-0031): el periodo perdido se recupera
 # corriéndola a mano con ``make corrida-fgr``.
@@ -77,6 +82,14 @@ def build_beat_schedule(settings: Settings) -> dict[str, dict[str, Any]]:
             "task": DELIVERIES_TASK,
             "schedule": float(_DELIVERIES_EVERY_SECONDS),
             "options": {"expires": _DELIVERIES_EVERY_SECONDS},
+        }
+    if settings.google_links_enabled:
+        links_seconds = settings.google_links_interval_minutes * _SECONDS_PER_MINUTE
+        # Una tanda atrasada se descarta: nunca se juntan dos contra Google.
+        schedule["links-de-google"] = {
+            "task": GOOGLE_LINKS_TASK,
+            "schedule": float(links_seconds),
+            "options": {"expires": links_seconds},
         }
     return schedule
 

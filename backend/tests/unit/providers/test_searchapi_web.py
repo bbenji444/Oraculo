@@ -543,3 +543,37 @@ async def test_la_busqueda_sigue_aunque_una_redireccion_venga_mal_formada() -> N
     # demás llegan con su destino. Tras el mal formado ya no se pregunta más.
     assert (len(response.articles), response.discarded) == (13, 0)
     assert response.articles[2].url.startswith(f"https://{GOOGLE_HOST}/goto?url=")
+
+
+# --- 13/12/2026: Google responde con un salto dentro de Google (ADR-0129) ---
+
+
+async def test_sigue_el_salto_de_google_com_a_www_antes_del_destino() -> None:
+    # Medido a mano: google.com/goto → 301 a www.google.com/goto (misma
+    # consulta) → 302 al artículo. Antes el 301 dejaba el link sin destino.
+    seen: list[str] = []
+
+    def hop_then_site(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request.url.host)
+        if request.url.host == "google.com":
+            return httpx2.Response(
+                301, headers={"Location": "https://www.google.com/goto?gsessionid=abc&url=CAES"}
+            )
+        return httpx2.Response(302, headers={"Location": "https://microsofters.com/nota"})
+
+    resolved = await resolver_answering(hop_then_site).resolve(
+        "https://google.com/goto?gsessionid=abc&url=CAES"
+    )
+
+    assert resolved == "https://microsofters.com/nota"
+    assert seen == ["google.com", "www.google.com"]
+
+
+async def test_un_salto_a_otra_pagina_de_google_deja_el_link_como_vino() -> None:
+    def hop_then_consent(request: httpx2.Request) -> httpx2.Response:
+        if request.url.host == "google.com":
+            return httpx2.Response(301, headers={"Location": "https://www.google.com/goto?url=x"})
+        return httpx2.Response(302, headers={"Location": "https://consent.google.com/ml"})
+
+    link = "https://google.com/goto?url=x"
+    assert await resolver_answering(hop_then_consent).resolve(link) == link

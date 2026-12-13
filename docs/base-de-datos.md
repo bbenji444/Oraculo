@@ -44,7 +44,7 @@ Abre `psql` ya conectado. Para salir: `\q`.
 | `ingest_runs` | Cada corrida de la ingesta: qué archivo o feed se leyó, bytes descargados, notas vistas y guardadas, errores. |
 | `searches` | Cada búsqueda (F4): quién, dónde, qué fechas, en qué etapa va (`progress`) y cuánto costó (créditos de SearchApi y tokens de Gemini). |
 | `search_concepts` | Los conceptos de cada búsqueda, copiados al momento de buscar para que editarlos no cambie el historial. |
-| `articles` | Cada nota una sola vez en todo el sistema (por URL canónica): metadatos, resumen propio de la IA, tipo de evento y estado de extracción y enriquecimiento. No guarda el artículo. |
+| `articles` | Cada nota una sola vez en todo el sistema (por URL canónica): metadatos, resumen propio de la IA, tipo de evento y estado de extracción y enriquecimiento. No guarda el artículo. Desde la migración 0052, `link_check_attempts` y `link_checked_at` llevan los intentos de resolver después los links `google.com/goto` de Google web (ADR-0129). |
 | `article_texts` | Texto extraído de cada nota, **solo para procesar**: no se expone y se borra a los 30 días (ADR-0015). |
 | `article_concepts` | Si una nota es relevante para cada concepto, con su puntaje y la razón. |
 | `article_locations` | Cada lugar que menciona una nota, resuelto contra el catálogo INEGI: región, precisión, confianza y si es la ubicación principal. El punto sale del catálogo, nunca de la IA. Guarda también las pistas de la IA (tipo de lugar, estado y país, migración 0014) para volver a ubicar sin pagar (`make reubicar`). |

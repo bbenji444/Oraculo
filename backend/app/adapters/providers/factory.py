@@ -11,17 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.adapters.providers.browserwork import ENGINES, BrowserWorkProvider
 from app.adapters.providers.gdelt import GdeltProvider
+from app.adapters.providers.google_goto import build_goto_http
 from app.adapters.providers.google_news_rss import GoogleNewsRssProvider
 from app.adapters.providers.http import ProviderHttpClient
 from app.adapters.providers.local_index import LocalIndexProvider
 from app.adapters.providers.searchapi import SearchApiProvider
-from app.adapters.providers.searchapi_web import (
-    GOTO_MAX_ATTEMPTS,
-    GOTO_MAX_CONCURRENCY,
-    GOTO_TIMEOUT_SECONDS,
-    NO_CREDIT_STATUSES,
-    SearchApiWebProvider,
-)
+from app.adapters.providers.searchapi_web import NO_CREDIT_STATUSES, SearchApiWebProvider
 from app.application.ports.providers import NewsProviderPort
 from app.core.config import Settings
 from app.domain.queries import Provider
@@ -163,14 +158,7 @@ def build_searchapi_web(
     Returns:
         El adaptador; sin ``SEARCHAPI_API_KEY`` dice que no está configurado.
     """
-    resolver = ProviderHttpClient(
-        "google_goto",
-        timeout_seconds=GOTO_TIMEOUT_SECONDS,
-        max_attempts=GOTO_MAX_ATTEMPTS,
-        max_concurrency=GOTO_MAX_CONCURRENCY,
-        follow_redirects=False,
-        transport=transport,
-    )
+    resolver = build_goto_http(transport)
     return SearchApiWebProvider(
         _searchapi_http(
             Provider.SEARCHAPI_WEB,

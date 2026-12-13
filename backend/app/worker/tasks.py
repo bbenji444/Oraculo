@@ -2,7 +2,8 @@
 
 Ingesta y limpieza (ADR-0013), búsquedas (§9), entidades (9.4) y las corridas
 automáticas del monitor FGR (F12.8, ADR-0031), que el reloj revisa cada minuto
-contra el horario único (ADR-0040).
+contra el horario único (ADR-0040), y la tanda tranquila de links de Google
+sin resolver (ADR-0129, ``app.worker.google_link_jobs``).
 
 ``celery beat`` (el reloj que arranca ``make up``) las encola según
 ``beat_schedule`` en ``celery_app.py``; el worker las ejecuta. Cada tarea es
@@ -34,11 +35,13 @@ from app.worker.celery_app import (
     AUTOMATIC_RUN_EXPIRES_SECONDS,
     AUTOMATIC_RUN_TASK,
     DELIVERIES_TASK,
+    GOOGLE_LINKS_TASK,
     SCHEDULE_TICK_TASK,
     celery_app,
 )
 from app.worker.delivery_jobs import send_due_deliveries
 from app.worker.entity_jobs import run_entity_extraction
+from app.worker.google_link_jobs import resolve_google_links
 from app.worker.ingest_jobs import run_ingest, run_purge
 from app.worker.search_jobs import purge_article_texts, run_search_job
 
@@ -215,3 +218,24 @@ def send_deliveries() -> dict[str, int]:
     if report.attempted:
         logger.info("Envíos pendientes", extra=result)
     return result
+
+
+@celery_app.task(name=GOOGLE_LINKS_TASK)
+def resolve_google_link_batch() -> dict[str, object]:
+    """Tanda tranquila de links ``google.com/goto`` sin resolver (ADR-0129).
+
+    Pregunta a Google por unas pocas notas, una por una con pausa, y se
+    detiene en la primera verificación. Sin IA y sin créditos.
+
+    Returns:
+        Cuántas se revisaron y guardaron, y si Google detuvo la tanda.
+    """
+    report = asyncio.run(resolve_google_links(get_settings()))
+    if report is None:
+        return {"status": "error"}
+    return {
+        "checked": len(report.results),
+        "saved": report.saved,
+        "collisions": report.collisions,
+        "stopped_by_google": report.stopped_by_google,
+    }

@@ -60,21 +60,50 @@ class ExtractTexts:
         self._extractor = extractor
         self._semaphore = asyncio.Semaphore(concurrency)
 
+    async def read(
+        self,
+        *,
+        url: str,
+        title: str,
+        snippet: str | None,
+        source_domain: str | None,
+        source_name: str | None,
+    ) -> ProcessingText:
+        """El texto que se procesará de una nota, con las reglas de la búsqueda.
+
+        Lo usa ``run`` por cada nota y el resolvedor de links de Google
+        (ADR-0129), para que una nota cuyo link se resolvió después quede
+        igual que si se hubiera resuelto al buscar.
+
+        Args:
+            url: Link original de la nota (no el canónico: algunos medios no
+                responden igual sin sus parámetros).
+            title: Título.
+            snippet: Fragmento del proveedor.
+            source_domain: Dominio del medio.
+            source_name: Nombre del medio que dio el proveedor.
+
+        Returns:
+            El cuerpo, o título + fragmento con su motivo. Nunca lanza por una
+            página que no se pudo leer.
+        """
+        if is_social(source_domain, url, source_name):
+            return processing_text(title, snippet, None, SOCIAL_FALLBACK_REASON)
+        if is_google_redirect(url):
+            return processing_text(title, snippet, None, GOOGLE_LINK_FALLBACK_REASON)
+        async with self._semaphore:
+            extraction = await self._extractor.extract(url)
+        return processing_text(title, snippet, extraction.text, extraction.failure)
+
     async def _one(self, item: DedupedArticle) -> ArticleText:
         article = item.article
-        if is_social(article.source_domain, article.url, article.source_name):
-            text = processing_text(article.title, article.snippet, None, SOCIAL_FALLBACK_REASON)
-            return ArticleText(item, text)
-        if is_google_redirect(article.url):
-            text = processing_text(
-                article.title, article.snippet, None, GOOGLE_LINK_FALLBACK_REASON
-            )
-            return ArticleText(item, text)
-        async with self._semaphore:
-            # La URL original del proveedor: la canónica es para comparar y
-            # algunos medios no responden igual sin sus parámetros.
-            extraction = await self._extractor.extract(article.url)
-        text = processing_text(article.title, article.snippet, extraction.text, extraction.failure)
+        text = await self.read(
+            url=article.url,
+            title=article.title,
+            snippet=article.snippet,
+            source_domain=article.source_domain,
+            source_name=article.source_name,
+        )
         return ArticleText(item, text)
 
     async def run(self, articles: Sequence[DedupedArticle]) -> list[ArticleText]:

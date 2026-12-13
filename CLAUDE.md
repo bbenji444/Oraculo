@@ -250,7 +250,7 @@ Se ejecutan en Ubuntu (WSL). Desde PowerShell, en la carpeta del proyecto: `wsl 
 
 ```
 make bootstrap       # instala servicios y dependencias (se puede repetir)
-make up              # levanta PostgreSQL, Redis, API, worker, reloj de Celery (ingesta y envíos programados) y nginx (http://localhost:8080)
+make up              # levanta PostgreSQL, Redis, API, worker, reloj de Celery (ingesta, envíos programados y links de Google) y nginx (http://localhost:8080)
 make down            # los detiene
 make status          # qué corre y resultado de /health
 make logs            # sigue los logs de la API, del worker y del reloj
@@ -276,6 +276,7 @@ make buscar ARGS="--concepto Extorsión --region 14 --dias 7"  # búsqueda real 
 make extraer-entidades ARGS="--caso <id> --muestra 5"  # la IA lee notas del caso y muestra sus entidades; pide "si"
 make reparar-texto     # Mojibake de las notas guardadas: muestra conteos y 5 ejemplos sin escribir (ARGS=--aplicar guarda, pide "si")
 make limpiar-duplicados # quita del índice local las notas repetidas: muestra conteos y 5 ejemplos sin borrar (ARGS=--aplicar borra, pide "si"; antes make db-dump)
+make resolver-enlaces  # links google.com/goto sin resolver: cuenta por intentos y muestra 5 (antes → después) sin guardar (ARGS=--aplicar corre una tanda que guarda link real y texto, sin IA; pide "si"; ADR-0129)
 make agrupar-historias # junta en historias las notas guardadas del mismo hecho: muestra 5 sin escribir (ARGS=--aplicar guarda, pide "si")
 make comparar-fuentes ARGS="--concepto X --dias 2"  # mide cuánto aporta SearchApi sobre Google News RSS; gasta hasta 3 créditos, pide "si"
 make clasificar      # la IA clasifica por categoría y quién actúa 5 notas de la última búsqueda sin guardar (ARGS="--notas 1382,1463": casos elegidos; ARGS=--aplicar: todas las pendientes); muestra costo y pide "si"
