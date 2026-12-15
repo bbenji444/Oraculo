@@ -8,6 +8,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';
+import { startRestWatch } from './store/rest';
 import './styles/index.css';
 
 const rootElement = document.getElementById('root');
@@ -16,6 +17,9 @@ if (!rootElement) {
 }
 
 const queryClient = new QueryClient();
+
+// Tras 10 s sin uso, lo que se mueve solo se detiene (store/rest.ts).
+startRestWatch();
 
 createRoot(rootElement).render(
   <StrictMode>

@@ -53,6 +53,7 @@ import {
   starTextureFor,
 } from '../../map/space';
 import { useCameraStore } from '../../store/camera';
+import { isResting, useRestStore } from '../../store/rest';
 
 // Radio de la esfera del cielo (su campo de visión es SKY_FIELD_OF_VIEW).
 const SKY_RADIUS = 100;
@@ -234,7 +235,8 @@ export function SpaceBackground({ mode = 'camera' }: SpaceBackgroundProps) {
       frame = 0;
       lastDraw = now;
       draw();
-      if (drifting) requestDraw();
+      // En reposo (store/rest.ts) el cielo deja de derivar: se queda quieto.
+      if (drifting && !isResting()) requestDraw();
     };
     function requestDraw() {
       if (frame || disposed || document.hidden) return;
@@ -327,6 +329,18 @@ export function SpaceBackground({ mode = 'camera' }: SpaceBackgroundProps) {
     watchScale();
     // Solo se dibuja cuando la cámara se mueve.
     const unsubscribe = useCameraStore.subscribe(requestDraw);
+    // Al salir del reposo, el cielo sigue derivando desde donde se quedó: el
+    // tiempo quieto no cuenta.
+    let restStart = 0;
+    const unsubscribeRest = useRestStore.subscribe(({ resting }) => {
+      const now = performance.now();
+      if (resting) {
+        restStart = now;
+      } else {
+        driftRef.current.startMs += now - restStart;
+        requestDraw();
+      }
+    });
     const onVisibility = () => {
       requestDraw();
     };
@@ -339,6 +353,7 @@ export function SpaceBackground({ mode = 'camera' }: SpaceBackgroundProps) {
       disposed = true;
       cancelAnimationFrame(frame);
       unsubscribe();
+      unsubscribeRest();
       observer.disconnect();
       scaleQuery?.removeEventListener('change', onScale);
       document.removeEventListener('visibilitychange', onVisibility);

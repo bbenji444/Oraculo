@@ -36,6 +36,7 @@ import type {
   Map as MapLibreMap,
 } from 'maplibre-gl';
 
+import { isResting } from '../../store/rest';
 import { easeOutCubic } from '../motion';
 import {
   angularDistance,
@@ -651,8 +652,9 @@ class WorldShellLayer implements CustomLayerInterface {
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
     }
     gl.bindVertexArray(null);
-    // Mientras se mueve se pide el siguiente cuadro; quieta, nunca.
-    if (this.animate) this.map.triggerRepaint();
+    // Mientras se mueve se pide el siguiente cuadro; quieta o en reposo
+    // (store/rest.ts), nunca: al despertar, el globo vuelve a pedir cuadro.
+    if (this.animate && !isResting()) this.map.triggerRepaint();
   }
 
   onRemove(_map: MapLibreMap, gl: WebGL2RenderingContext): void {

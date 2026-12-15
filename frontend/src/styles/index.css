@@ -481,6 +481,15 @@ a.oraculo-logo:hover .oraculo-icon-box {
   }
 }
 
+/* Reposo (store/rest.ts; Benji, 14/12/2026): tras 10 s sin uso, toda
+   animación de CSS se queda quieta donde iba, para no gastar CPU con la
+   página abierta y sin usar. Al primer movimiento sigue desde ahí. */
+:root[data-reposo] *,
+:root[data-reposo] *::before,
+:root[data-reposo] *::after {
+  animation-play-state: paused !important;
+}
+
 /* MapLibre trae su propia letra (Helvetica Neue / Arial) en el mapa, el
    crédito «© INEGI · Natural Earth» y sus controles: también van en la letra
    de la consola (11/12/2026, «que no haya ningún texto así sencillo»).

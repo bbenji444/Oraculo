@@ -55,6 +55,7 @@ import {
   uniformLookup,
   upload,
 } from './radar/gl';
+import { isResting } from '../store/rest';
 import { cameraDistance, spherePoint } from './radar/shell';
 
 /** Id de la capa en el mapa (hay una sola a la vez). */
@@ -547,7 +548,9 @@ class IdleSatelliteLayer implements CustomLayerInterface {
       // En el primer cuadro del fundido de entrada todavía no se ven: se
       // sigue pidiendo cuadro. Apagados por la cámara cerca o ya idos: ni
       // dibujo ni cuadros (al alejar la cámara, el mapa vuelve a dibujar).
-      if (this.animate && this.hiddenAt === null && fade < 1) this.scheduleRepaint();
+      if (this.animate && this.hiddenAt === null && fade < 1 && !isResting()) {
+        this.scheduleRepaint();
+      }
       return;
     }
     let program: WebGLProgram;
@@ -599,8 +602,9 @@ class IdleSatelliteLayer implements CustomLayerInterface {
     gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0);
     gl.bindVertexArray(null);
     // Mientras se mueven (o siguen en fundido) se pide el siguiente cuadro;
-    // quietos, nunca.
-    if (this.animate) this.scheduleRepaint();
+    // quietos o en reposo (store/rest.ts), nunca: al despertar, el globo
+    // vuelve a pedir cuadro.
+    if (this.animate && !isResting()) this.scheduleRepaint();
   }
 
   onRemove(_map: MapLibreMap, gl: WebGL2RenderingContext): void {
