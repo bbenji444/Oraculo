@@ -466,6 +466,48 @@ export function globeCamera(
   return { center, zoom: Math.min(maxZoom, Math.max(MIN_FRAME_ZOOM, zoom)) };
 }
 
+// La cúpula del barrido se ve con la cámara inclinada 60°: la mitad de la zona
+// más cercana (el sur) se agranda, pero la lejana se aplana más: inclinada,
+// México ocupa ~57 % del ancho y la mitad del alto libre (medido en el globo,
+// 1280×720, 16/12/2026). Este poco de aire es para la altura de la cúpula.
+export const DOME_TILT_ZOOM_OUT = 0.2;
+
+/**
+ * Cámara del barrido: encuadra la zona buscada en el espacio que dejan libre
+ * el encabezado, la consola y los paneles, ya con el alejamiento para la
+ * inclinación.
+ *
+ * Antes se usaba `cameraForBounds` de MapLibre con márgenes propios, pero
+ * MapLibre les suma los del mapa (encabezado y consola): con la consola del
+ * barrido no quedaba alto libre, el zoom salía mínimo y el mundo se alejaba
+ * hasta verse diminuto (Benji, 16/12/2026: «el mundo se aleja y se ve
+ * horrible… se debería acercar y enfocar en el área»).
+ *
+ * @param bbox Zona buscada [oeste, sur, este, norte].
+ * @param screen Ancho y alto del mapa en píxeles.
+ * @param insets Lo que tapan el encabezado, la consola y los paneles.
+ * @param maxZoom Zoom máximo (zonas chicas, como un municipio).
+ * @returns Centro (para usar con `insets` como `padding`) y zoom.
+ * @example domeCamera(MEXICO, { width: 1920, height: 870 }, { top: 100, bottom: 265, left: 0, right: 0 }, 7)
+ *   // zoom ≈ 3.6: México llena el espacio libre
+ */
+export function domeCamera(
+  bbox: Bbox,
+  screen: ScreenSize,
+  insets: FlyPadding,
+  maxZoom: number,
+): GlobeCamera {
+  const free = {
+    width: Math.max(0, screen.width - insets.left - insets.right),
+    height: Math.max(0, screen.height - insets.top - insets.bottom),
+  };
+  const camera = globeCamera(bbox, free, flyPadding(free, false, true), maxZoom);
+  return {
+    center: camera.center,
+    zoom: Math.max(MIN_FRAME_ZOOM, camera.zoom - DOME_TILT_ZOOM_OUT),
+  };
+}
+
 /**
  * Zoom del globo al abrir o cerrar los paneles de los lados.
  *

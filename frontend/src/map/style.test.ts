@@ -86,6 +86,17 @@ describe('buildMapStyle', () => {
     expect(INTERACTIVE_LAYERS.every((id) => ids.includes(id))).toBe(true);
   });
 
+  it('las localidades no pintan puntos ni reciben clics: solo la elegida (16/12/2026)', () => {
+    // Benji: los puntos amarillos «se confunden con puntos de noticias».
+    const paint = (
+      style.layers.find((l) => l.id === 'localities-point') as { paint: Record<string, unknown> }
+    ).paint;
+    const onlySelected = ['case', ['boolean', ['feature-state', 'selected'], false], 0.9, 0];
+    expect(paint['circle-opacity']).toEqual(onlySelected);
+    expect(paint['circle-stroke-opacity']).toEqual(onlySelected);
+    expect(INTERACTIVE_LAYERS).not.toContain('localities-point');
+  });
+
   it('países, estados y municipios van en el dorado tenue del localizador (02/12/2026)', () => {
     const paintOf = (id: string) =>
       (style.layers.find((l) => l.id === id) as { paint?: Record<string, unknown> } | undefined)

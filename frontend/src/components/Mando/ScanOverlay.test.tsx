@@ -84,7 +84,7 @@ function toyMap() {
     easeTo: vi.fn(),
     getPitch: vi.fn(() => 60),
     getZoom: vi.fn(() => 2),
-    cameraForBounds: vi.fn(() => ({ zoom: 5 })),
+    getPadding: vi.fn(() => ({ top: 100, bottom: 70, left: 0, right: 0 })),
     getCenter: vi.fn(() => center),
     getContainer: vi.fn(() => ({ clientWidth: 1280, clientHeight: 800 })),
     project: vi.fn(([lng, lat]: [number, number]) => {
@@ -341,5 +341,27 @@ describe('ScanOverlay en una región (la cúpula no cambia)', () => {
 
     expect(radar.dome.remove).toHaveBeenCalledTimes(1);
     expect(map.easeTo).toHaveBeenCalledWith(expect.objectContaining({ pitch: 0 }));
+  });
+
+  it('con la consola alta se acerca a la zona, no se aleja (Benji, 16/12/2026)', async () => {
+    // Antes MapLibre sumaba el margen del mapa y uno propio: sin alto libre,
+    // el zoom caía al mínimo y el mundo se veía diminuto.
+    const { map, asMap } = toyMap();
+    render(
+      <ScanOverlay
+        search={search()}
+        notice={null}
+        right={0}
+        bottom={330}
+        map={asMap}
+        regionBbox={JALISCO_FOCUS}
+      />,
+    );
+    await settle();
+
+    const [[options]] = map.flyTo.mock.calls as [[{ zoom: number; padding: { bottom: number } }]];
+    expect(options.zoom).toBeGreaterThan(4.5);
+    // La consola completa, no la parte que tapa en la vista general.
+    expect(options.padding.bottom).toBe(330);
   });
 });

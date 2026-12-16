@@ -11,6 +11,8 @@ import {
   calloutWidth,
   columnInTheWay,
   DESKTOP_ARTICLE_OFFSET,
+  domeCamera,
+  DOME_TILT_ZOOM_OUT,
   flyPadding,
   frameZoom,
   GLOBE_FILL_SHARE,
@@ -395,5 +397,33 @@ describe('overviewPadding (vista general del Centro de mando)', () => {
       top: 72,
       bottom: 70,
     });
+  });
+});
+
+describe('domeCamera (cámara del barrido)', () => {
+  const MEXICO: [number, number, number, number] = [-118.4, 14.5, -86.7, 32.7];
+  const SCREEN = { width: 1920, height: 870 };
+  // Encabezado arriba y consola del barrido abajo, como en el Centro de mando.
+  const DOCK = { top: 100, bottom: 265, left: 0, right: 0 };
+
+  it('se acerca a México aunque la consola sea alta (antes el mundo se alejaba)', () => {
+    const camera = domeCamera(MEXICO, SCREEN, DOCK, 7);
+    expect(camera.zoom).toBeGreaterThan(3);
+    expect(camera.zoom).toBeLessThan(4.5);
+    const [lng, lat] = camera.center;
+    expect(lng).toBeGreaterThan(MEXICO[0]);
+    expect(lng).toBeLessThan(MEXICO[2]);
+    expect(lat).toBeGreaterThan(MEXICO[1]);
+    expect(lat).toBeLessThan(MEXICO[3]);
+  });
+
+  it('una zona chica se acerca hasta el tope, menos la inclinación', () => {
+    const camera = domeCamera([-103.5, 20.5, -103.2, 20.8], SCREEN, DOCK, 7);
+    expect(camera.zoom).toBeCloseTo(7 - DOME_TILT_ZOOM_OUT, 5);
+  });
+
+  it('sin espacio libre no baja del zoom mínimo', () => {
+    const camera = domeCamera(MEXICO, { width: 400, height: 300 }, { ...DOCK, bottom: 400 }, 7);
+    expect(camera.zoom).toBeGreaterThanOrEqual(MIN_FRAME_ZOOM);
   });
 });

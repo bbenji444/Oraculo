@@ -35,7 +35,7 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
-import { type GlobeOutline, globeOutline } from '../../map/framing';
+import { domeCamera, type FlyPadding, type GlobeOutline, globeOutline } from '../../map/framing';
 import { addDomeRadar, type DomeRadar } from '../../map/radar/dome';
 import { addWorldShell, SHELL_ALTITUDE_SHARE, type WorldShell } from '../../map/radar/shell';
 import { WORLD_CODE } from '../../services/regions';
@@ -57,10 +57,11 @@ const MAX_BLIPS = 18;
 // efecto 3D de la zona» (con 40 se veía casi plana).
 const DOME_PITCH = 60;
 const TILT_MS = 1400;
-// Vuelo a la zona: aire para el encabezado y la consola, sin acercarse de más.
-const AIM_PADDING = { top: 140, bottom: 300, left: 60, right: 60 };
+// Vuelo a la zona (map/framing.ts, domeCamera): sin acercarse de más y con
+// una curva baja, para que no se aleje al mundo entero a medio vuelo.
 const AIM_MAX_ZOOM = 7;
 const AIM_MS = 2200;
+const AIM_CURVE = 1.5;
 // Espera para no chocar con el acomodo propio del globo al recibir el mapa.
 const AIM_DELAY_MS = 400;
 // El letrero de arriba nunca queda debajo del encabezado (px desde arriba).
@@ -141,10 +142,16 @@ function useDomeRadar(
   map: MapLibreMap | null | undefined,
   bbox: Bbox | undefined,
   found: number,
+  dock: { right: number; bottom: number },
 ): boolean {
   const animate = useExplorerStore((s) => s.motion !== 'off');
   const radarRef = useRef<DomeRadar | null>(null);
   const foundRef = useRef(found);
+  // Lo que tapan los paneles y la consola, sin volver a apuntar si cambia.
+  const dockRef = useRef(dock);
+  useEffect(() => {
+    dockRef.current = dock;
+  });
   useEffect(() => {
     foundRef.current = found;
     radarRef.current?.setBlips(found);
@@ -154,14 +161,30 @@ function useDomeRadar(
     // La cámara vuela a la zona, la encuadra y se inclina: vista desde arriba
     // la cúpula parece un disco; inclinada se nota su volumen. Aunque la zona
     // ya se vea, se encuadra: una zona chica (un estado) se veía diminuta.
-    const [west, south, east, north] = bbox;
     const aim = () => {
-      const center: [number, number] = [(west + east) / 2, (south + north) / 2];
-      const fit = map.cameraForBounds([west, south, east, north], { padding: AIM_PADDING });
+      // Con la consola completa: en la vista general el margen del mapa la
+      // tapa solo en parte (overviewPadding) y la zona quedaba debajo.
+      const current = map.getPadding();
+      const insets: FlyPadding = {
+        top: current.top ?? 0,
+        left: current.left ?? 0,
+        right: Math.max(current.right ?? 0, dockRef.current.right),
+        bottom: Math.max(current.bottom ?? 0, dockRef.current.bottom),
+      };
+      const container = map.getContainer();
+      const [west, south, east, north] = bbox;
+      const camera = domeCamera(
+        [west, south, east, north],
+        { width: container.clientWidth, height: container.clientHeight },
+        insets,
+        AIM_MAX_ZOOM,
+      );
       map.flyTo({
-        center,
-        zoom: Math.min(fit?.zoom ?? map.getZoom(), AIM_MAX_ZOOM),
+        center: camera.center,
+        zoom: camera.zoom,
+        padding: insets,
         pitch: DOME_PITCH,
+        curve: AIM_CURVE,
         duration: animate ? AIM_MS : 0,
       });
     };
@@ -201,15 +224,19 @@ function RegionRadar({
   map,
   bbox,
   fallback,
+  right,
+  bottom,
 }: {
   search: Search;
   map: MapLibreMap | null | undefined;
   bbox: Bbox | undefined;
   fallback: CSSProperties;
+  right: number;
+  bottom: number;
 }) {
   const geometry = useRegionOnScreen(map, bbox);
   const found = Math.min(search.progress.articles ?? 0, MAX_BLIPS);
-  const dome = useDomeRadar(map, bbox, found);
+  const dome = useDomeRadar(map, bbox, found, { right, bottom });
   // El globo mira la zona del barrido: si no es la región elegida (por
   // ejemplo, al volver con la búsqueda ya corriendo), se elige y el globo vuela
   // a ella como al elegirla a mano.
@@ -613,7 +640,14 @@ export function ScanOverlay({ search, notice, right, bottom, map, regionBbox }: 
         (worldwide ? (
           <WorldRadar search={search} map={map} fallback={center} />
         ) : (
-          <RegionRadar search={search} map={map} bbox={regionBbox} fallback={center} />
+          <RegionRadar
+            search={search}
+            map={map}
+            bbox={regionBbox}
+            fallback={center}
+            right={right}
+            bottom={bottom}
+          />
         ))}
       <div role="status" aria-live="polite">
         {notice && (
