@@ -65,13 +65,13 @@ export const SOURCE_BY_LEVEL: Record<RegionLevel, string> = {
   locality: 'localities',
 };
 
-/** Capas sobre las que reacciona el cursor, de la más específica a la más general. */
-export const INTERACTIVE_LAYERS = [
-  'localities-point',
-  'municipalities-fill',
-  'states-fill',
-  'countries-fill',
-];
+/**
+ * Capas sobre las que reacciona el cursor, de la más específica a la más
+ * general. Las localidades no: sus puntos ya no se ven (solo la elegida) y un
+ * clic en uno invisible elegía una localidad sin querer. Se eligen en el
+ * buscador de regiones.
+ */
+export const INTERACTIVE_LAYERS = ['municipalities-fill', 'states-fill', 'countries-fill'];
 
 // Países, estados y municipios en un dorado muy tenue, el mismo del
 // localizador (Benji, 02/12/2026: «homologa el color dorado clarito de los
@@ -196,7 +196,10 @@ function regionLayers(): LayerSpecification[] {
         ],
         'circle-stroke-color': COLORS.outline,
         'circle-stroke-width': 1,
-        'circle-opacity': 0.9,
+        // Solo la localidad elegida: los puntos amarillos de todas «se
+        // confunden con puntos de noticias» (Benji, 16/12/2026).
+        'circle-opacity': ['case', stateOn('selected'), 0.9, 0],
+        'circle-stroke-opacity': ['case', stateOn('selected'), 0.9, 0],
       },
     },
   ];

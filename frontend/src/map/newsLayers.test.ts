@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Article } from '../services/searches';
 import {
+  calloutLimits,
   calloutPlacement,
   dashedRingPixels,
   hasMapPoint,
@@ -276,5 +277,21 @@ describe('samePlace', () => {
     expect(samePlace([at(-100.13, 19.19), at(-99.13, 19.43)])).toBe(false);
     expect(samePlace([])).toBe(false);
     expect(samePlace([{ geometry: null }])).toBe(false);
+  });
+});
+
+describe('calloutLimits (ficha arrastrada, 16/12/2026)', () => {
+  it('en el Centro de mando sube hasta la orilla, sin franja de encabezado', () => {
+    expect(calloutLimits({ height: 870, top: 100 }, true)).toEqual({
+      minTop: 12,
+      maxHeight: 846,
+    });
+  });
+
+  it('con encabezado de franja se queda debajo de él', () => {
+    expect(calloutLimits({ height: 870, top: 100 }, false)).toEqual({
+      minTop: 112,
+      maxHeight: 746,
+    });
   });
 });

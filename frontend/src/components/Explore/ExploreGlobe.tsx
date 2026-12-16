@@ -57,6 +57,7 @@ import {
   selectedFilter,
   CLUSTER_MAX_ZOOM,
   CLUSTER_RADIUS_PX,
+  calloutLimits,
   calloutPlacement,
   pointCoordinates,
   samePlace,
@@ -1310,6 +1311,9 @@ export function ExploreGlobe({
   const cardViewport = clearHeader
     ? { ...viewport, top: viewport.top + MANDO_CONTROLS_PX }
     : viewport;
+  // Arrastrada, en el Centro de mando sube hasta la orilla (ya no hay franja
+  // de encabezado) y nunca pasa del alto del mapa: lo demás se desplaza dentro.
+  const cardLimits = calloutLimits(viewport, clearHeader);
   const placement = (point: { x: number; y: number }) => {
     const base = calloutPlacement(point, { width: cardWidth, height: cardHeight }, cardViewport);
     if (drag.articleId !== articleId) return base;
@@ -1320,7 +1324,7 @@ export function ExploreGlobe({
     );
     const top = clamp(
       base.top + drag.dy,
-      viewport.top + CARD_DRAG_MARGIN,
+      cardLimits.minTop,
       viewport.height - cardHeight - CARD_DRAG_MARGIN,
     );
     return {
@@ -1469,7 +1473,12 @@ export function ExploreGlobe({
             }}
           >
             {/* La llave vuelve a lucir la entrada al pasar de una nota a otra. */}
-            <div key={selected.article_id} className="float-glass float-glass--reveal p-4">
+            <div
+              key={selected.article_id}
+              className="float-glass float-glass--reveal overscroll-contain p-4"
+              // En línea: `.float-glass` (hud.css) esconde lo que sobra.
+              style={{ maxHeight: cardLimits.maxHeight, overflowY: 'auto' }}
+            >
               <NewsCard
                 article={selected}
                 colors={colors}

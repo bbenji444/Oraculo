@@ -280,6 +280,28 @@ export const CALLOUT_MARGIN = 12;
 // La línea llega al borde de la ficha, no a su esquina.
 const CALLOUT_LINE_INSET = 16;
 
+/**
+ * Hasta dónde se puede arrastrar la ficha y qué tan alta puede ser.
+ *
+ * En el Centro de mando el encabezado ya no es una franja: solo el logo y el
+ * botón de la cuenta flotan arriba. La ficha arrastrada se quedaba debajo de
+ * donde estaba la franja y, si era larga, se cortaba abajo sin dejar ver
+ * «Agregar al caso» (Benji, 16/12/2026: «ya no me está dejando subirlo más»).
+ *
+ * @param viewport Alto del mapa y lo que tapa el encabezado (`top`).
+ * @param overHeader Si la ficha puede subir hasta la orilla (Centro de mando).
+ * @returns `minTop`: lo más arriba que llega; `maxHeight`: su alto máximo (con
+ *   más contenido, se desplaza por dentro).
+ * @example calloutLimits({ height: 870, top: 100 }, true) // { minTop: 12, maxHeight: 846 }
+ */
+export function calloutLimits(
+  viewport: { height: number; top?: number },
+  overHeader: boolean,
+): { minTop: number; maxHeight: number } {
+  const minTop = (overHeader ? 0 : (viewport.top ?? 0)) + CALLOUT_MARGIN;
+  return { minTop, maxHeight: Math.max(0, viewport.height - minTop - CALLOUT_MARGIN) };
+}
+
 export interface CalloutPlacement {
   left: number;
   top: number;
