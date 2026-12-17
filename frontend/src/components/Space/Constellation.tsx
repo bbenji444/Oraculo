@@ -26,6 +26,7 @@ import {
   stepHalo,
   stepParticle,
 } from '../../ui/constellation';
+import { isResting, useRestStore } from '../../store/rest';
 
 // La mitad de los 60 cuadros por segundo de Oráculo: el fondo se mueve tan
 // despacio que no se nota, y deja la tarjeta libre.
@@ -99,7 +100,8 @@ export function Constellation() {
       draw();
     };
     const start = () => {
-      if (still || frame || document.hidden) return;
+      // En reposo (store/rest.ts) las partículas se quedan quietas.
+      if (still || frame || document.hidden || isResting()) return;
       last = 0;
       frame = requestAnimationFrame(tick);
     };
@@ -115,6 +117,10 @@ export function Constellation() {
     draw();
     start();
     document.addEventListener('visibilitychange', onVisibility);
+    const unsubscribeRest = useRestStore.subscribe(({ resting }) => {
+      if (resting) stop();
+      else start();
+    });
     // Sin ResizeObserver (navegadores viejos) basta el cambio de ventana.
     const onResize = () => {
       resize();
@@ -125,6 +131,7 @@ export function Constellation() {
     window.addEventListener('resize', onResize);
     return () => {
       stop();
+      unsubscribeRest();
       document.removeEventListener('visibilitychange', onVisibility);
       observer?.disconnect();
       window.removeEventListener('resize', onResize);

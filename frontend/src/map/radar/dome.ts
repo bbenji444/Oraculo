@@ -27,6 +27,7 @@ import {
   MercatorCoordinate,
 } from 'maplibre-gl';
 
+import { isResting } from '../../store/rest';
 import { metersInMercatorUnits } from '../muro/geometry';
 import {
   type Attribute,
@@ -479,8 +480,9 @@ class DomeLayer implements CustomLayerInterface {
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
     }
     gl.bindVertexArray(null);
-    // Mientras se busca, el haz gira: se pide el siguiente cuadro.
-    if (this.animate) this.map.triggerRepaint();
+    // Mientras se busca, el haz gira: se pide el siguiente cuadro (en reposo,
+    // no: al despertar, el globo vuelve a pedir cuadro).
+    if (this.animate && !isResting()) this.map.triggerRepaint();
   }
 
   onRemove(_map: MapLibreMap, gl: WebGL2RenderingContext): void {

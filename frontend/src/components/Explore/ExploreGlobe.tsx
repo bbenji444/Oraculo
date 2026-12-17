@@ -108,6 +108,7 @@ import {
 import type { Article } from '../../services/searches';
 import { useCameraStore } from '../../store/camera';
 import { useExplorerStore } from '../../store/explorer';
+import { isResting, useRestStore } from '../../store/rest';
 import { NewsCard } from './NewsCard';
 import { NewsStack } from './NewsStack';
 import { PhoneSheet } from './PhoneSheet';
@@ -535,7 +536,15 @@ export function ExploreGlobe({
     };
     const spinStep = () => {
       spinAnimatingRef.current = false;
-      if (!spinningRef.current || !introDone || !activeRef.current || framingRef.current) return;
+      if (
+        !spinningRef.current ||
+        !introDone ||
+        !activeRef.current ||
+        framingRef.current ||
+        isResting()
+      ) {
+        return;
+      }
       const elapsed = performance.now() - spinStartRef.current;
       const ramp = Math.max(MIN_SPIN_RAMP, spinRamp(elapsed));
       const stepMs = spinStepMs(elapsed, SPIN_RAMP_MS);
@@ -555,6 +564,22 @@ export function ExploreGlobe({
     };
     spinStepRef.current = spinStep;
     map.on('moveend', spinStep);
+    // Reposo (store/rest.ts; Benji, 14/12/2026, «reposo gana»): el giro se
+    // detiene aunque esté prendido; al despertar, el globo vuelve a dibujar
+    // (radar y satélites) y el giro sigue.
+    const unsubscribeRest = useRestStore.subscribe(({ resting }, previous) => {
+      if (resting === previous.resting) return;
+      if (resting) {
+        // Solo la animación del giro, nunca un vuelo.
+        if (spinAnimatingRef.current) {
+          spinAnimatingRef.current = false;
+          map.stop();
+        }
+        return;
+      }
+      map.triggerRepaint();
+      if (!map.isMoving()) spinStep();
+    });
     // Un vuelo pedido (elegir una nota, reabrir una búsqueda) termina la
     // entrada: si no, la entrada seguía moviendo la cámara cuadro a cuadro y
     // el globo nunca llegaba a la nota (27/10/2026).
@@ -854,6 +879,7 @@ export function ExploreGlobe({
     mapRef.current = map;
     return () => {
       observer.disconnect();
+      unsubscribeRest();
       stopAttribution();
       cancelAnimationFrame(calloutFrame);
       cancelAnimationFrame(introFrame);
@@ -1261,6 +1287,8 @@ export function ExploreGlobe({
     let frame = 0;
     let last = 0;
     const tick = (now: number) => {
+      // En reposo el latido se queda quieto; al despertar sigue.
+      if (isResting()) return;
       frame = requestAnimationFrame(tick);
       if (now - last < PULSE_FRAME_MS) return;
       last = now;
@@ -1269,9 +1297,15 @@ export function ExploreGlobe({
       map.setPaintProperty('news-pulse', 'circle-stroke-opacity', opacity);
     };
     frame = requestAnimationFrame(tick);
+    const unsubscribeRest = useRestStore.subscribe(({ resting }, previous) => {
+      if (resting || !previous.resting) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
+    });
     return () => {
       map.off('moveend', onArrive);
       cancelAnimationFrame(frame);
+      unsubscribeRest();
     };
   }, [selectedId, articleRequest, ready]);
 

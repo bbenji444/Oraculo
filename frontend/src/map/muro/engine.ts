@@ -38,6 +38,7 @@ import {
   setNodeData,
 } from './labels';
 import type { WallCase } from './types';
+import { isResting, useRestStore } from '../../store/rest';
 
 const ARCS_LAYER = 'muro-arcs';
 const HALO_LAYER = 'muro-node-halo';
@@ -405,6 +406,8 @@ export function addWall(map: MapLibreMap, wall: WallCase): MuroEngine {
   let frame = 0;
   let last = 0;
   const pulse = (now: number) => {
+    // En reposo (store/rest.ts) el halo se queda quieto; al despertar sigue.
+    if (isResting()) return;
     frame = requestAnimationFrame(pulse);
     if (now - last < PULSE_FRAME_MS || now > arcs.activeUntil) return;
     last = now;
@@ -417,6 +420,11 @@ export function addWall(map: MapLibreMap, wall: WallCase): MuroEngine {
     ]);
   };
   frame = requestAnimationFrame(pulse);
+  const unsubscribeRest = useRestStore.subscribe(({ resting }, previous) => {
+    if (resting || !previous.resting) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(pulse);
+  });
   return {
     update: (next: WallCase) => {
       setNodeData(map, next);
@@ -425,6 +433,7 @@ export function addWall(map: MapLibreMap, wall: WallCase): MuroEngine {
     },
     remove: () => {
       cancelAnimationFrame(frame);
+      unsubscribeRest();
       map.off('move', wake);
       removeNodeSource(map, [ARCS_LAYER, HALO_LAYER, CORE_LAYER]);
     },

@@ -42,6 +42,7 @@ import {
 } from '../../map/muro/wall';
 import type { CaseGraph } from '../../services/caseGraph';
 import { useExplorerStore } from '../../store/explorer';
+import { isResting, useRestStore } from '../../store/rest';
 import { GLASS } from './ui';
 import { WallPanel } from './WallPanel';
 import { ExternalLink } from '../ExternalLink';
@@ -224,25 +225,40 @@ export function CaseWall({ map }: CaseWallProps) {
     const quiet = motion === 'off';
     let frame = 0;
     let stopped = false;
+    let unsubscribeRest: () => void = () => undefined;
     const restore = () => {
       map.setPixelRatio(window.devicePixelRatio);
     };
     const stop = () => {
       stopped = true;
       cancelAnimationFrame(frame);
+      unsubscribeRest();
       restore();
     };
     const orbit = () => {
       if (quiet || stopped) return;
       map.setPixelRatio(flightPixelRatio(window.devicePixelRatio));
-      const start = performance.now();
+      let start = performance.now();
       const startBearing = map.getBearing();
       const step = (now: number) => {
-        if (stopped) return;
+        if (stopped || isResting()) return;
         map.jumpTo({ bearing: orbitBearing(startBearing, now - start) });
         frame = requestAnimationFrame(step);
       };
       frame = requestAnimationFrame(step);
+      // Reposo (store/rest.ts): la órbita se queda quieta y, al despertar,
+      // sigue desde donde iba (sin brincar lo que giró mientras tanto).
+      let restAt = 0;
+      unsubscribeRest = useRestStore.subscribe(({ resting }, previous) => {
+        if (resting === previous.resting || stopped) return;
+        if (resting) {
+          restAt = performance.now();
+          return;
+        }
+        start += performance.now() - restAt;
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(step);
+      });
     };
     const center = map.getCenter();
     const duration = flyDurationMs(
