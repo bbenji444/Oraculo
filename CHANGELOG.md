@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ### Corregido
 
+- **El globo siempre se ve, aunque Chrome apague los gráficos 3D (17/12/2026).** Salía «No se pudo dibujar el globo» y recargar no servía: tras un reinicio de la tarjeta de video Chrome bloquea el 3D de la página. Ahora el globo 3D se rearma solo (hasta 3 veces en 5 minutos); si no se puede, va un globo de respaldo dibujado sin 3D (la foto de la NASA, las notas con su color, gira y se arrastra) con un letrero que dice qué hacer, y en cuanto vuelve el 3D regresa solo. Al recargar o salir se sueltan los gráficos de inmediato (`map/flatGlobe.ts`, `FlatGlobe`, `useGlobeRecovery`).
 - **Al empezar un barrido el globo se acerca a la zona en vez de alejarse (16/12/2026).** La cámara de la cúpula usaba el encuadre plano de MapLibre, que suma los márgenes del mapa a los propios: con la consola del barrido no quedaba alto libre y el mundo se encogía a un punto. Ahora encuadra en la esfera (`domeCamera`, map/framing.ts) con la consola completa, inclinado 60°.
 - **La ficha de una nota sube hasta arriba al arrastrarla y ya no se corta abajo (16/12/2026).** En el Centro de mando se quedaba debajo de donde estaba la franja del encabezado; ahora llega a la orilla y, si es más alta que el mapa, se desplaza por dentro (`calloutLimits`).
 - **Sin puntos amarillos de localidades en el mapa (16/12/2026).** Se confundían con los puntos de noticias. Solo se ve la localidad elegida y los puntos ya no responden al clic (se eligen en el buscador de regiones).

@@ -87,6 +87,7 @@ import {
   globeCamera,
   type ScreenSize,
 } from '../../map/framing';
+import { releaseWebgl } from '../../map/flatGlobe';
 import { setupMapLibre } from '../../map/setup';
 import {
   GLOBE_BEARING,
@@ -113,7 +114,6 @@ import { NewsCard } from './NewsCard';
 import { NewsStack } from './NewsStack';
 import { PhoneSheet } from './PhoneSheet';
 import { CASES_DOT_LAYER } from './CasesOnGlobe';
-import { GlobeUnavailable } from './GraphicsBoundary';
 import { PHONE_QUERY } from './ui';
 
 interface ExploreGlobeProps {
@@ -145,6 +145,10 @@ interface ExploreGlobeProps {
   scanning?: boolean;
   /** Si está abierto el muro de un caso (9.6): tampoco van los satélites. */
   wallOpen?: boolean;
+  /** Si al crearse hace la entrada (no al rearmarse tras perder los gráficos). */
+  intro?: boolean;
+  /** Perdió los gráficos 3D: quien lo usa lo rearma o pone el globo plano. */
+  onGraphicsLost?: () => void;
 }
 
 interface Insets {
@@ -245,10 +249,9 @@ const STACK_EXTRA_ZOOM = 1.5;
 const MAX_STACK_ZOOM = 15;
 // Margen para decir «ya está a ese zoom» sin depender de decimales del vuelo.
 const ZOOM_EPSILON = 0.05;
-// Si el navegador quita los gráficos 3D y no los devuelve en este tiempo, se
-// avisa con «Recargar». Casi siempre vuelven en menos de un segundo y MapLibre
-// redibuja solo; el aviso es para cuando Chrome ya los bloqueó.
-const GRAPHICS_LOST_NOTICE_MS = 6000;
+// Cuánto se espera tras perder los gráficos 3D antes de rearmar el globo
+// (con la pestaña oculta, hasta que vuelva a estar a la vista).
+const GRAPHICS_LOST_REBUILD_MS = 3000;
 // Curva de vuelo de MapLibre: 1.42 es su valor por defecto (aleja y acerca
 // sin marear); un poco más alta da más sensación de "despegue".
 const FLY_CURVE = 1.5;
@@ -370,6 +373,8 @@ export function ExploreGlobe({
   clearHeader = false,
   scanning = false,
   wallOpen = false,
+  intro: introAllowed = true,
+  onGraphicsLost,
 }: ExploreGlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const auraRef = useRef<HTMLDivElement>(null);
@@ -395,7 +400,12 @@ export function ExploreGlobe({
   const [drag, setDrag] = useState({ articleId: null as number | null, dx: 0, dy: 0 });
   const dragStartRef = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const [cardHeight, setCardHeight] = useState(CALLOUT_INITIAL_HEIGHT);
-  const [graphicsLost, setGraphicsLost] = useState(false);
+  // Solo se leen al crear el mapa o al perder los gráficos.
+  const introAllowedRef = useRef(introAllowed);
+  const onGraphicsLostRef = useRef(onGraphicsLost);
+  useEffect(() => {
+    onGraphicsLostRef.current = onGraphicsLost;
+  }, [onGraphicsLost]);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const regionId = useExplorerStore((s) => s.regionId);
@@ -475,7 +485,7 @@ export function ExploreGlobe({
     const container = containerRef.current;
     if (!container) return;
     setupMapLibre();
-    const intro = motionRef.current !== 'off';
+    const intro = introAllowedRef.current && motionRef.current !== 'off';
     const map = new MapLibreMap({
       container,
       style: buildMapStyle(pageBase(), earthRef.current),
@@ -611,17 +621,31 @@ export function ExploreGlobe({
       setStack(null);
     });
 
+    // El navegador apaga los gráficos 3D (tarjeta de video sin memoria, la
+    // pestaña mucho rato oculta, Chrome a medio actualizarse; Benji lo vio el
+    // 17/12/2026). MapLibre no recupera las capas propias (cúpula, esfera,
+    // satélites) aunque los devuelva: ExplorePage arma un globo nuevo, que pide
+    // sus propios gráficos, o pone el globo plano (useGlobeRecovery).
     let lostTimer = 0;
+    const rebuild = () => {
+      if (document.hidden) {
+        document.addEventListener('visibilitychange', rebuild, { once: true });
+        return;
+      }
+      onGraphicsLostRef.current?.();
+    };
     map.on('webglcontextlost', () => {
       window.clearTimeout(lostTimer);
-      lostTimer = window.setTimeout(() => {
-        setGraphicsLost(true);
-      }, GRAPHICS_LOST_NOTICE_MS);
+      lostTimer = window.setTimeout(rebuild, GRAPHICS_LOST_REBUILD_MS);
     });
-    map.on('webglcontextrestored', () => {
-      window.clearTimeout(lostTimer);
-      setGraphicsLost(false);
-    });
+    // Al recargar o cerrar la página se sueltan los gráficos de inmediato: si
+    // no, Chrome los suelta tarde y el globo nuevo podía quedarse sin memoria
+    // de video. Si la página vuelve de la caché del navegador, el globo se
+    // rearma solo (pierde los gráficos y pasa por lo de arriba).
+    const release = (event: PageTransitionEvent) => {
+      if (!event.persisted) releaseWebgl(map.getCanvas());
+    };
+    window.addEventListener('pagehide', release);
 
     map.on('load', () => {
       const size = 44;
@@ -884,6 +908,8 @@ export function ExploreGlobe({
       cancelAnimationFrame(calloutFrame);
       cancelAnimationFrame(introFrame);
       window.clearTimeout(lostTimer);
+      document.removeEventListener('visibilitychange', rebuild);
+      window.removeEventListener('pagehide', release);
       map.remove();
       mapRef.current = null;
       setReady(false);
@@ -1094,6 +1120,17 @@ export function ExploreGlobe({
   useEffect(() => {
     onMap?.(ready && introFinished ? mapRef.current : null);
   }, [onMap, ready, introFinished]);
+  // Al quitar el globo (por ejemplo, al rearmarlo), nadie se queda con el mapa viejo.
+  const onMapRef = useRef(onMap);
+  useEffect(() => {
+    onMapRef.current = onMap;
+  }, [onMap]);
+  useEffect(
+    () => () => {
+      onMapRef.current?.(null);
+    },
+    [],
+  );
 
   // «Limpiar globo»: de regreso a la vista de México. En el Centro de mando,
   // «Nueva consulta» y «Ajustar consulta» van al Atlántico y al llegar giran.
@@ -1440,7 +1477,6 @@ export function ExploreGlobe({
         className="globo-bajo-encabezado h-full w-full"
         aria-label="Globo interactivo"
       />
-      {graphicsLost && <GlobeUnavailable />}
       {/* Con la ventana «notas en este lugar» abierta el letrero sobra (lista lo
           mismo) y quedaba encimado debajo de ella (Benji, 10/11/2026). Cuando
           sí se muestra, va encima de todo para no cortarse. */}
