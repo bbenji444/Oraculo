@@ -9,14 +9,17 @@
  * aplicación entera. Con esta red solo se cae lo que se dibuja: el panel, la
  * cronología y el PDF siguen funcionando, y en lugar del globo sale `fallback`.
  *
- * Lo usa `ExplorePage`. No hace: no reintenta solo (recargar la página es lo
- * que devuelve los gráficos cuando Chrome los bloqueó).
+ * Lo usan `App` (fondo del espacio) y `ExplorePage` (globo). No hace: no
+ * reintenta; quien la usa se entera por `onError` y decide (ExplorePage
+ * rearma el globo o pone el globo plano, `useGlobeRecovery`).
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface GraphicsBoundaryProps {
   /** Lo que se muestra si lo de adentro falla. */
   fallback: ReactNode;
+  /** Avisa que lo de adentro falló (por ejemplo, para rearmarlo). */
+  onError?: () => void;
   children: ReactNode;
 }
 
@@ -33,36 +36,12 @@ export class GraphicsBoundary extends Component<GraphicsBoundaryProps, GraphicsB
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    // Queda en la consola para diagnosticar; la pantalla ya muestra el aviso.
+    // Queda en la consola para diagnosticar; la pantalla ya muestra el respaldo.
     console.error('No se pudieron dibujar los gráficos 3D', error, info.componentStack);
+    this.props.onError?.();
   }
 
   override render(): ReactNode {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
-}
-
-/** Aviso en lugar del globo, con la salida: recargar la página. */
-export function GlobeUnavailable() {
-  return (
-    <div className="absolute inset-0 flex items-center justify-center p-6">
-      <div role="alert" className="hud-panel hud-reveal max-w-sm p-5 text-center">
-        <p className="text-sm font-semibold text-slate-100">No se pudo dibujar el globo</p>
-        <p className="mt-2 text-xs leading-relaxed text-slate-300">
-          El navegador apagó los gráficos 3D de la página. Suele pasar cuando la tarjeta de video se
-          queda sin memoria, por ejemplo con muchas pestañas o PDF abiertos. La búsqueda, la
-          cronología y el PDF siguen funcionando.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            window.location.reload();
-          }}
-          className="hud-btn hud-btn--solid mt-4"
-        >
-          Recargar
-        </button>
-      </div>
-    </div>
-  );
 }

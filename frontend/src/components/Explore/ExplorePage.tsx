@@ -52,7 +52,8 @@ import { CasesOnGlobe } from './CasesOnGlobe';
 import { CaseWall } from './CaseWall';
 import { FinishToast, GlobeControls, MyCasesToggle, PrecisionLegend } from './Controls';
 import { ExploreGlobe } from './ExploreGlobe';
-import { GlobeUnavailable, GraphicsBoundary } from './GraphicsBoundary';
+import { FlatGlobe } from './FlatGlobe';
+import { GraphicsBoundary } from './GraphicsBoundary';
 import { LatestRunCard } from './LatestRunCard';
 import { visibleArticles } from './format';
 import { discardedCount } from './relevance';
@@ -61,6 +62,7 @@ import { SearchPanel } from './SearchPanel';
 import { Chronology } from './Chronology';
 import { applyTimeline, platformFacet } from './timelineData';
 import { useFinishNotice } from './useFinishNotice';
+import { useGlobeRecovery } from './useGlobeRecovery';
 import { useIdleSpin } from './useIdleSpin';
 import { useWorldScope } from './useWorldScope';
 import { Icon } from '../ui/Icon';
@@ -143,6 +145,9 @@ export function ExplorePage({ active = true }: ExplorePageProps) {
   const wallCaseId = useExplorerStore((s) => s.wallCaseId);
   const inWall = wallCaseId !== null;
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  // El globo siempre se ve: se rearma si pierde los gráficos 3D o, si no se
+  // puede, va el globo plano (useGlobeRecovery, 17/12/2026).
+  const globe = useGlobeRecovery();
   const somethingOnGlobe = searchId !== null || articleId !== null;
   // Encuadre del globo (Benji, 27/10/2026): con la columna de la izquierda a la
   // vista, el mundo se corre a la derecha; con la búsqueda y la cronología
@@ -213,21 +218,35 @@ export function ExplorePage({ active = true }: ExplorePageProps) {
     >
       {/* El universo de atrás lo dibuja App para todas las pestañas. El globo
           tiene su red: si la tarjeta de video falla, el resto sigue
-          funcionando en lugar de quedar la pantalla en blanco. */}
-      <GraphicsBoundary fallback={<GlobeUnavailable />}>
-        <ExploreGlobe
+          funcionando y en lugar del globo 3D va el plano. */}
+      {globe.down === null ? (
+        <GraphicsBoundary key={globe.build} fallback={null} onError={globe.fail}>
+          <ExploreGlobe
+            intro={globe.build === 0}
+            onGraphicsLost={globe.fail}
+            articles={inWall ? NO_ARTICLES : shown}
+            colors={colors}
+            onMap={setMap}
+            active={active}
+            insetLeft={insets.left}
+            insetRight={insets.right}
+            insetBottom={insets.bottom}
+            clearHeader={mando}
+            scanning={search !== undefined && !finished}
+            wallOpen={inWall}
+          />
+        </GraphicsBoundary>
+      ) : (
+        <FlatGlobe
           articles={inWall ? NO_ARTICLES : shown}
           colors={colors}
-          onMap={setMap}
-          active={active}
           insetLeft={insets.left}
           insetRight={insets.right}
           insetBottom={insets.bottom}
-          clearHeader={mando}
-          scanning={search !== undefined && !finished}
-          wallOpen={inWall}
+          blocked={globe.down === 'blocked'}
+          onRetry={globe.retry}
         />
-      </GraphicsBoundary>
+      )}
       {mando && !inWall && (
         <ScanOverlay
           search={search}

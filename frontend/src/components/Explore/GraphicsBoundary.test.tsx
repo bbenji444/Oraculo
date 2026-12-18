@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { GlobeUnavailable, GraphicsBoundary } from './GraphicsBoundary';
+import { GraphicsBoundary } from './GraphicsBoundary';
 
 function BrokenGlobe(): never {
   // Lo que lanza MapLibre cuando Chrome bloqueó WebGL (26/10/2026).
@@ -16,32 +16,33 @@ afterEach(() => {
 });
 
 describe('red de seguridad de los gráficos', () => {
-  it('si el globo no se puede dibujar, muestra el aviso y lo de alrededor sigue', () => {
+  it('si el globo no se puede dibujar, avisa, pone el respaldo y lo de alrededor sigue', () => {
     // React y la red escriben el error en la consola: se calla en la prueba.
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const onError = vi.fn();
 
     render(
       <div>
         <p>Panel de búsqueda</p>
-        <GraphicsBoundary fallback={<GlobeUnavailable />}>
+        <GraphicsBoundary fallback={<p>Globo plano</p>} onError={onError}>
           <BrokenGlobe />
         </GraphicsBoundary>
       </div>,
     );
 
-    expect(screen.getByRole('alert').textContent).toContain('No se pudo dibujar el globo');
-    expect(screen.getByRole('button', { name: 'Recargar' })).toBeTruthy();
+    expect(screen.getByText('Globo plano')).toBeTruthy();
     expect(screen.getByText('Panel de búsqueda')).toBeTruthy();
+    expect(onError).toHaveBeenCalledTimes(1);
   });
 
   it('sin errores muestra lo de adentro', () => {
     render(
-      <GraphicsBoundary fallback={<GlobeUnavailable />}>
+      <GraphicsBoundary fallback={<p>Globo plano</p>}>
         <p>Globo</p>
       </GraphicsBoundary>,
     );
 
     expect(screen.getByText('Globo')).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Globo plano')).toBeNull();
   });
 });

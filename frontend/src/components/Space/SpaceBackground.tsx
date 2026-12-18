@@ -348,6 +348,12 @@ export function SpaceBackground({ mode = 'camera' }: SpaceBackgroundProps) {
     // Si el navegador devuelve la tarjeta, three.js vuelve a subir lo que
     // necesita; aquí solo hace falta volver a pintar.
     canvas.addEventListener('webglcontextrestored', requestDraw);
+    // Al recargar o cerrar, la tarjeta de video queda libre de inmediato para
+    // la página nueva (17/12/2026: el globo no volvía al recargar).
+    const onPageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) renderer.forceContextLoss();
+    };
+    window.addEventListener('pagehide', onPageHide);
 
     return () => {
       disposed = true;
@@ -358,6 +364,7 @@ export function SpaceBackground({ mode = 'camera' }: SpaceBackgroundProps) {
       scaleQuery?.removeEventListener('change', onScale);
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('webglcontextrestored', requestDraw);
+      window.removeEventListener('pagehide', onPageHide);
       geometry.dispose();
       material.dispose();
       for (const { mesh, texture } of tiles) {
